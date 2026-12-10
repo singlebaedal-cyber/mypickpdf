@@ -54,6 +54,12 @@ export const SITE_CONFIG = {
   author: "pdfpick Team",
   contactEmail: "fbihan@naver.com",
   googleAdSensePublisherId: "ca-pub-3627143540462840",
+  googleAdSenseSlots: {
+    default: process.env.NEXT_PUBLIC_ADSENSE_SLOT_DEFAULT || "",
+    horizontal: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HORIZONTAL || "",
+    responsive: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESPONSIVE || "",
+    rectangle: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RECTANGLE || "",
+  },
   naverSiteVerification: "e39cf0c295093069a2d67e000797b3275af45d86",
   googleAnalyticsId: process.env.NEXT_PUBLIC_GA_ID || "G-C5NS93KXLR",
   microsoftClarityId: process.env.NEXT_PUBLIC_CLARITY_ID || "z48916b4p1",

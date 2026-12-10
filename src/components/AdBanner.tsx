@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { SITE_CONFIG } from "@/lib/seo-config";
 
 interface AdBannerProps {
@@ -9,35 +9,97 @@ interface AdBannerProps {
   className?: string;
 }
 
-export default function AdBanner({ slotId = "0000000000", format = "auto", className = "" }: AdBannerProps) {
+function resolveSlotId(propSlotId: string | undefined, format: AdBannerProps["format"]): string {
+  if (propSlotId && propSlotId !== "0000000000") {
+    return propSlotId.trim();
+  }
+  const slots = SITE_CONFIG.googleAdSenseSlots;
+  if (format === "horizontal" && slots.horizontal) return slots.horizontal.trim();
+  if (format === "rectangle" && slots.rectangle) return slots.rectangle.trim();
+  if (format === "responsive" && slots.responsive) return slots.responsive.trim();
+  return (slots.default || slots.responsive || slots.horizontal || slots.rectangle || "").trim();
+}
+
+export default function AdBanner({ slotId, format = "auto", className = "" }: AdBannerProps) {
+  const insRef = useRef<HTMLModElement | null>(null);
+  const pushedRef = useRef(false);
+
   const isProductionAd = SITE_CONFIG.googleAdSensePublisherId !== "ca-pub-XXXXXXXXXXXXXXXX";
+  const resolvedSlotId = resolveSlotId(slotId, format);
+  const canRenderManualAd = isProductionAd && resolvedSlotId.length > 0;
 
   useEffect(() => {
-    if (isProductionAd) {
+    if (!canRenderManualAd || pushedRef.current) return;
+    const el = insRef.current;
+    if (!el) return;
+
+    const tryPushAd = () => {
+      if (pushedRef.current) return true;
+      // Guard against already-filled slot (e.g. React StrictMode double effect)
+      if (el.getAttribute("data-adsbygoogle-status")) {
+        pushedRef.current = true;
+        return true;
+      }
+      // Prevent AdSense "TagError: No slot size for availableWidth=0" when container hasn't laid out yet
+      const width = el.offsetWidth || el.parentElement?.offsetWidth || 0;
+      if (width < 120) return false;
+
       try {
+        pushedRef.current = true;
         // @ts-ignore
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch (e) {
-        console.error("AdSense push error", e);
+        console.warn("AdSense push skipped:", e);
       }
+      return true;
+    };
+
+    if (tryPushAd()) return;
+
+    let rafId = requestAnimationFrame(() => {
+      tryPushAd();
+    });
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && el.parentElement) {
+      observer = new ResizeObserver(() => {
+        if (tryPushAd() && observer) {
+          observer.disconnect();
+        }
+      });
+      observer.observe(el.parentElement);
     }
-  }, [isProductionAd]);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (observer) observer.disconnect();
+    };
+  }, [canRenderManualAd, resolvedSlotId]);
+
+  // In production, if no manual ad slot ID is configured yet, do not render an empty orphan container
+  // (Google Auto Ads in layout.tsx continues serving ads cleanly with zero TagError or CLS penalty).
+  if (isProductionAd && !canRenderManualAd) {
+    return null;
+  }
 
   return (
-    <div className={`my-6 flex flex-col items-center justify-center overflow-hidden ${className}`}>
+    <div className={`my-6 w-full flex flex-col items-center justify-center overflow-hidden ${className}`}>
       <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">
         광고 / ADVERTISEMENT
       </span>
 
-      {isProductionAd ? (
-        <ins
-          className="adsbygoogle"
-          style={{ display: "block", textAlign: "center" }}
-          data-ad-client={SITE_CONFIG.googleAdSensePublisherId}
-          {...(slotId && slotId !== "0000000000" ? { "data-ad-slot": slotId } : {})}
-          data-ad-format={format === "responsive" ? "auto" : format}
-          data-full-width-responsive="true"
-        />
+      {canRenderManualAd ? (
+        <div className="w-full min-h-[90px]">
+          <ins
+            ref={insRef}
+            className="adsbygoogle"
+            style={{ display: "block", width: "100%", minWidth: "250px", textAlign: "center" }}
+            data-ad-client={SITE_CONFIG.googleAdSensePublisherId}
+            data-ad-slot={resolvedSlotId}
+            data-ad-format={format === "responsive" ? "auto" : format}
+            data-full-width-responsive="true"
+          />
+        </div>
       ) : (
         <div className="w-full max-w-3xl min-h-[90px] p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 flex flex-col items-center justify-center text-center shadow-xs">
           <div className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
