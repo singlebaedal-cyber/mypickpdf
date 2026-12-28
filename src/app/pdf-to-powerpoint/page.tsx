@@ -14,6 +14,7 @@ import { Presentation, Download, CheckCircle, RefreshCw } from "lucide-react";
 export default function PdfToPowerpointPage() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number>(0);
+  const [pptMode, setPptMode] = useState<"visual" | "editable">("visual");
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [pptBlob, setPptBlob] = useState<Blob | null>(null);
@@ -40,7 +41,7 @@ export default function PdfToPowerpointPage() {
       setIsProcessing(true);
       setProgress(10);
 
-      const result = await pdfToPowerpointPptx(file, (p) => setProgress(p));
+      const result = await pdfToPowerpointPptx(file, (p) => setProgress(p), { mode: pptMode });
       setPptBlob(result);
       setIsProcessing(false);
 
@@ -119,6 +120,33 @@ export default function PdfToPowerpointPage() {
                 className="text-xs font-semibold text-slate-500 hover:text-rose-600 flex items-center gap-1"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> 다른 문서 선택
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPptMode("visual")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  pptMode === "visual"
+                    ? "bg-rose-50 border-rose-500 ring-2 ring-rose-200"
+                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-sm text-slate-900 mb-1">원본 디자인 100% 보존 (발표용 추천)</div>
+                <p className="text-xs text-slate-600">표·도형·한글 폰트 깨짐 없이 원본 PDF 그대로 초고화질 슬라이드로 변환합니다.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPptMode("editable")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  pptMode === "editable"
+                    ? "bg-rose-50 border-rose-500 ring-2 ring-rose-200"
+                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-sm text-slate-900 mb-1">편집 가능 텍스트·표 복원</div>
+                <p className="text-xs text-slate-600">파워포인트에서 글자와 표를 직접 수정할 수 있는 개체로 분리해 복원합니다.</p>
               </button>
             </div>
 

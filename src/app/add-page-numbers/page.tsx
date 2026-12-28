@@ -22,6 +22,7 @@ export default function AddPageNumbersPage() {
   const [format, setFormat] = useState<PageNumberOptions["format"]>("n");
   const [fontSize, setFontSize] = useState<number>(11);
   const [startNumber, setStartNumber] = useState<number>(1);
+  const [skipFirstPage, setSkipFirstPage] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultBlob, setResultBlob] = useState<Uint8Array | null>(null);
@@ -56,6 +57,7 @@ export default function AddPageNumbersPage() {
           format,
           fontSize,
           startNumber,
+          skipFirstPage,
         },
         (prog) => setProgress(prog)
       );
@@ -234,6 +236,18 @@ export default function AddPageNumbersPage() {
                     />
                   </div>
                 </div>
+
+                <label className="flex items-center gap-2.5 pt-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={skipFirstPage}
+                    onChange={(e) => setSkipFirstPage(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                  />
+                  <span className="text-xs font-bold text-slate-700">
+                    표지(1페이지) 번호 제외 (2페이지부터 매기기)
+                  </span>
+                </label>
               </div>
             </div>
 

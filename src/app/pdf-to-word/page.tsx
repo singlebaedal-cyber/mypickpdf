@@ -17,12 +17,13 @@ import { FileText, Download, CheckCircle, RefreshCw } from "lucide-react";
 export default function PdfToWordPage() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number>(0);
+  const [wordMode, setWordMode] = useState<"editable" | "visual">("editable");
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [wordBlob, setWordBlob] = useState<Blob | null>(null);
 
   const handleFileSelected = async (files: File[]) => {
-    const pdfFile = files.find((f) => f.type === "application/pdf" || f.name.endsWith(".pdf"));
+    const pdfFile = files.find((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
     if (!pdfFile) return;
 
     setFile(pdfFile);
@@ -43,7 +44,7 @@ export default function PdfToWordPage() {
       setIsProcessing(true);
       setProgress(15);
 
-      const result = await pdfToWordDocx(file, (p) => setProgress(p));
+      const result = await pdfToWordDocx(file, (p) => setProgress(p), { mode: wordMode });
       setWordBlob(result);
       setIsProcessing(false);
 
@@ -118,6 +119,33 @@ export default function PdfToWordPage() {
               nextStepTitle="PDF 문서가 안전하게 등록되었습니다!"
               nextStepHint="아래 [Word (.docx)로 변환 시작] 버튼을 눌러 작업을 완료하세요."
             />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setWordMode("editable")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  wordMode === "editable"
+                    ? "bg-rose-50 border-rose-500 ring-2 ring-rose-200"
+                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-sm text-slate-900 mb-1">편집 가능 워드 복원 (추천)</div>
+                <p className="text-xs text-slate-600">제목·문단·표·이미지를 MS Word에서 직접 타이핑·수정할 수 있게 변환합니다.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setWordMode("visual")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  wordMode === "visual"
+                    ? "bg-rose-50 border-rose-500 ring-2 ring-rose-200"
+                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-sm text-slate-900 mb-1">원본 레이아웃 100% 보존</div>
+                <p className="text-xs text-slate-600">복잡한 카탈로그·인증서·양식 서식이 조금도 어긋나지 않게 고해상도로 삽입합니다.</p>
+              </button>
+            </div>
 
             {/* 2. Step 1 Action Button with Visual Highlighting */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">

@@ -483,7 +483,12 @@ function renderBlockToDocx(
 /**
  * 11. PDF ➔ 워드 (.docx) 변환 (어도비 애크로뱃급 레이아웃: 2단 분할, 딥블루 배너, 인라인 이미지 추출 복원)
  */
-export async function pdfToWordDocxImpl(file: File, onProgress?: (p: number) => void): Promise<Blob> {
+export async function pdfToWordDocxImpl(
+  file: File,
+  onProgress?: (p: number) => void,
+  options: { mode?: "editable" | "visual" } = {}
+): Promise<Blob> {
+  const mode = options.mode || "editable";
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
@@ -500,6 +505,53 @@ export async function pdfToWordDocxImpl(file: File, onProgress?: (p: number) => 
 
   for (let i = 1; i <= numPages; i++) {
     const page = await pdf.getPage(i);
+
+    if (mode === "visual" && typeof document !== "undefined") {
+      const vp = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        const base64 = dataUrl.split(",")[1];
+        const binStr = atob(base64);
+        const imgBytes = new Uint8Array(binStr.length);
+        for (let b = 0; b < binStr.length; b++) imgBytes[b] = binStr.charCodeAt(b);
+
+        const isLand = vp.width > vp.height;
+        const targetWidth = isLand ? 740 : 480;
+        const targetHeight = Math.round(targetWidth * (vp.height / vp.width));
+
+        sectionsChildren.push(
+          new Paragraph({
+            children: [
+              new ImageRun({
+                data: imgBytes,
+                transformation: { width: targetWidth, height: targetHeight },
+                type: "jpg",
+                altText: {
+                  id: String(i * 10),
+                  title: `Page ${i}`,
+                  description: `Page ${i} high-res visual`,
+                  name: `Page_${i}`,
+                },
+              }),
+            ],
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 120 },
+            pageBreakBefore: i > 1,
+          })
+        );
+      }
+
+      if (onProgress) onProgress(Math.round((i / numPages) * 88));
+      continue;
+    }
+
     const layout = await parsePdfPageLayout(page, i);
     const maxDocWidth = layout.isLandscape ? 740 : 460;
 
@@ -549,6 +601,15 @@ export async function pdfToWordDocxImpl(file: File, onProgress?: (p: number) => 
   }
 
   const doc = new Document({
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: "Malgun Gothic",
+          },
+        },
+      },
+    },
     sections: [
       {
         properties: {

@@ -167,7 +167,7 @@ async function renderPageForOcr(page: any): Promise<HTMLCanvasElement> {
   try {
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = imgData.data;
-    const contrast = 1.18;
+    const contrast = 1.12;
     const intercept = 128 * (1 - contrast);
 
     for (let i = 0; i < data.length; i += 4) {
@@ -220,7 +220,7 @@ export async function runPdfOcr(
       },
     });
     try {
-      await worker.setParameters({ user_defined_dpi: "300" });
+      await worker.setParameters({ user_defined_dpi: "300", preserve_interword_spaces: "1" });
       const { data } = await worker.recognize(file);
       const cleaned = cleanOcrText(data.text);
       const conf = Math.round(data.confidence || 0);
@@ -319,7 +319,7 @@ export async function runPdfOcr(
           }
         },
       });
-      await worker.setParameters({ user_defined_dpi: "300" });
+      await worker.setParameters({ user_defined_dpi: "300", preserve_interword_spaces: "1" });
     }
 
     const pageResults: PdfOcrPageResult[] = [];

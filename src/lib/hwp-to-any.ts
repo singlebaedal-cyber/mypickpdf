@@ -503,8 +503,81 @@ async function parseLegacyHwpFile(
 
   const sections: HwpSection[] = [];
   let paragraphCount = 0;
+  let tableCount = 0;
+  let imageCount = 0;
   let charCount = 0;
   const previewLines: string[] = [];
+
+  // Extract embedded BinData images from HWP 5.0 CFB container (supports compressed & raw JPG/PNG/BMP/GIF)
+  const hwpBinImages: { name: string; dataUrl: string }[] = [];
+  for (const fullPath of container.FullPaths) {
+    if (/\/BinData\/[^/]+$/i.test(fullPath)) {
+      const entry = CFB.find(container, fullPath);
+      if (entry?.content && entry.content.length > 16) {
+        try {
+          let imgBytes = new Uint8Array(entry.content as any);
+          const isRawImg =
+            (imgBytes[0] === 0x89 && imgBytes[1] === 0x50) || // PNG
+            (imgBytes[0] === 0xff && imgBytes[1] === 0xd8) || // JPG
+            (imgBytes[0] === 0x42 && imgBytes[1] === 0x4d) || // BMP
+            (imgBytes[0] === 0x47 && imgBytes[1] === 0x49); // GIF
+          if (isCompressed && !isRawImg) {
+            try {
+              imgBytes = pako.inflateRaw(imgBytes);
+            } catch {
+              // keep original if not deflate-compressed
+            }
+          }
+          const mime =
+            imgBytes[0] === 0x89 && imgBytes[1] === 0x50
+              ? "image/png"
+              : imgBytes[0] === 0xff && imgBytes[1] === 0xd8
+                ? "image/jpeg"
+                : imgBytes[0] === 0x42 && imgBytes[1] === 0x4d
+                  ? "image/bmp"
+                  : imgBytes[0] === 0x47 && imgBytes[1] === 0x49
+                    ? "image/gif"
+                    : guessImageMime(fullPath);
+          if (
+            (imgBytes[0] === 0x89 && imgBytes[1] === 0x50) ||
+            (imgBytes[0] === 0xff && imgBytes[1] === 0xd8) ||
+            (imgBytes[0] === 0x42 && imgBytes[1] === 0x4d) ||
+            (imgBytes[0] === 0x47 && imgBytes[1] === 0x49)
+          ) {
+            hwpBinImages.push({
+              name: fullPath.split("/").pop() || "image",
+              dataUrl: `data:${mime};base64,${uint8ToBase64(imgBytes)}`,
+            });
+          }
+        } catch {
+          // skip unreadable binary stream
+        }
+      }
+    }
+  }
+
+  const decodeHwpParaText = (raw: Uint8Array, offset: number, size: number): string => {
+    let text = "";
+    for (let i = 0; i + 1 < size; i += 2) {
+      const code = raw[offset + i] | (raw[offset + i + 1] << 8);
+      if (code === 13 || code === 10) {
+        text += "\n";
+      } else if (code === 9) {
+        text += "  ";
+      } else if (code === 30 || code === 31) {
+        text += " ";
+      } else if (code >= 1 && code <= 23) {
+        if ([1, 2, 3, 11, 12, 14, 15, 16, 17, 18, 21, 22, 23].includes(code)) {
+          i += 14;
+        }
+      } else if (code >= 32) {
+        text += String.fromCharCode(code);
+      }
+    }
+    return sanitizeXmlString(text).trim();
+  };
+
+  let nextBinImgIdx = 0;
 
   for (let s = 0; s < sectionEntries.length; s++) {
     const raw: Uint8Array = isCompressed
@@ -512,57 +585,146 @@ async function parseLegacyHwpFile(
       : sectionEntries[s].content;
 
     const blocks: HwpBlock[] = [];
+    const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     let pos = 0;
 
+    interface ActiveHwpTable {
+      level: number;
+      rowCount: number;
+      colCount: number;
+      rowsMap: Map<number, HwpTableCell[]>;
+      currentCell: HwpTableCell | null;
+    }
+    let activeTable: ActiveHwpTable | null = null;
+
+    const flushActiveTable = () => {
+      if (!activeTable) return;
+      const sortedRowNums = Array.from(activeTable.rowsMap.keys()).sort((a, b) => a - b);
+      const rows: HwpTableCell[][] = [];
+      for (const rNum of sortedRowNums) {
+        const cells = activeTable.rowsMap.get(rNum) || [];
+        cells.sort((a, b) => (a.colAddr ?? 0) - (b.colAddr ?? 0));
+        if (cells.length > 0) rows.push(cells);
+      }
+
+      // 1x1 layout frame boxes in Korean official notices are cleaner as paragraphs if they just hold a title/callout
+      if (rows.length === 1 && rows[0].length === 1 && activeTable.colCount === 1) {
+        const singleText = rows[0][0].text.trim();
+        if (singleText) {
+          paragraphCount++;
+          blocks.push({
+            type: "paragraph",
+            text: singleText,
+            fontSizePt: singleText.length < 40 ? 15 : 11,
+            bold: singleText.length < 40,
+            align: singleText.length < 40 ? "center" : "left",
+          });
+        }
+      } else if (rows.length > 0) {
+        tableCount++;
+        blocks.push({
+          type: "table",
+          rows,
+          colCount: activeTable.colCount,
+        });
+      }
+      activeTable = null;
+    };
+
     while (pos + 4 <= raw.length) {
-      const header =
-        (raw[pos] | (raw[pos + 1] << 8) | (raw[pos + 2] << 16) | (raw[pos + 3] << 24)) >>> 0;
+      const header = dv.getUint32(pos, true);
       pos += 4;
       const tagId = header & 0x3ff;
+      const level = (header >>> 10) & 0x3ff;
       let size = (header >>> 20) & 0xfff;
       if (size === 0xfff) {
         if (pos + 4 > raw.length) break;
-        size =
-          (raw[pos] | (raw[pos + 1] << 8) | (raw[pos + 2] << 16) | (raw[pos + 3] << 24)) >>> 0;
+        size = dv.getUint32(pos, true);
         pos += 4;
       }
+      if (pos + size > raw.length) break;
 
-      if (tagId === 67 && pos + size <= raw.length) {
-        // HWPTAG_PARA_TEXT (UTF-16LE with HWP control codes)
-        let text = "";
-        for (let i = 0; i + 1 < size; i += 2) {
-          const code = raw[pos + i] | (raw[pos + i + 1] << 8);
-          if (code === 13 || code === 10) {
-            text += "\n";
-          } else if (code === 9) {
-            text += "  ";
-          } else if (code === 30 || code === 31) {
-            text += " ";
-          } else if (code >= 1 && code <= 23) {
-            if ([1, 2, 3, 11, 12, 14, 15, 16, 17, 18, 21, 22, 23].includes(code)) {
-              i += 14; // Extended inline/object control occupies 16 bytes total
-            }
-          } else if (code >= 32) {
-            text += String.fromCharCode(code);
-          }
+      // End active table when record level drops below table level
+      if (activeTable && level < activeTable.level) {
+        flushActiveTable();
+      }
+
+      if (tagId === 77 && size >= 8) {
+        // HWPTAG_TABLE: only handle top-level tables cleanly (nested sub-tables merge text into parent cell)
+        if (!activeTable) {
+          const rowCount = dv.getUint16(pos + 4, true);
+          const colCount = Math.max(1, dv.getUint16(pos + 6, true));
+          activeTable = {
+            level,
+            rowCount,
+            colCount,
+            rowsMap: new Map(),
+            currentCell: null,
+          };
         }
-        const clean = sanitizeXmlString(text).trim();
+      } else if (tagId === 72 && activeTable && level === activeTable.level && size >= 22) {
+        // HWPTAG_LIST_HEADER for a table cell
+        const colAddr = dv.getUint16(pos + 8, true);
+        const rowAddr = dv.getUint16(pos + 10, true);
+        const colSpan = Math.max(1, dv.getUint16(pos + 12, true));
+        const rowSpan = Math.max(1, dv.getUint16(pos + 14, true));
+        const cell: HwpTableCell = {
+          text: "",
+          colAddr,
+          colSpan,
+          rowSpan,
+          isHeader: rowAddr === 0,
+          align: rowAddr === 0 ? "center" : "left",
+        };
+        if (!activeTable.rowsMap.has(rowAddr)) {
+          activeTable.rowsMap.set(rowAddr, []);
+        }
+        activeTable.rowsMap.get(rowAddr)!.push(cell);
+        activeTable.currentCell = cell;
+      } else if (tagId === 85 && nextBinImgIdx < hwpBinImages.length) {
+        // HWPTAG_SHAPE_COMPONENT_PICTURE: place next embedded BinData image inline
+        const binImg = hwpBinImages[nextBinImgIdx++];
+        if (!activeTable) {
+          imageCount++;
+          blocks.push({ type: "image", imageDataUrl: binImg.dataUrl });
+        }
+      } else if (tagId === 67) {
+        // HWPTAG_PARA_TEXT
+        const clean = decodeHwpParaText(raw, pos, size);
         if (clean) {
-          paragraphCount++;
           charCount += clean.length;
           if (previewLines.length < 20) previewLines.push(clean);
-          const isHeading = /^(Ⅰ|Ⅱ|Ⅲ|Ⅳ|Ⅴ|【|□|■|[0-9]+\.\s)/.test(clean) && clean.length < 70;
-          blocks.push({
-            type: "paragraph",
-            text: clean,
-            fontSizePt: isHeading ? 13 : 10.5,
-            bold: isHeading,
-            align: "left",
-          });
+
+          if (activeTable && activeTable.currentCell && level > activeTable.level) {
+            activeTable.currentCell.text = activeTable.currentCell.text
+              ? `${activeTable.currentCell.text}\n${clean}`
+              : clean;
+          } else {
+            if (activeTable) flushActiveTable();
+            paragraphCount++;
+            const isHeading = /^(Ⅰ|Ⅱ|Ⅲ|Ⅳ|Ⅴ|【|□|■|[0-9]+\.\s)/.test(clean) && clean.length < 70;
+            blocks.push({
+              type: "paragraph",
+              text: clean,
+              fontSizePt: isHeading ? 13 : 10.5,
+              bold: isHeading,
+              align: "left",
+            });
+          }
         }
       }
 
       pos += size;
+    }
+
+    flushActiveTable();
+
+    // Append any remaining BinData images not matched by picture records
+    if (s === sectionEntries.length - 1) {
+      while (nextBinImgIdx < hwpBinImages.length) {
+        imageCount++;
+        blocks.push({ type: "image", imageDataUrl: hwpBinImages[nextBinImgIdx++].dataUrl });
+      }
     }
 
     sections.push({ index: s, landscape: false, blocks });
@@ -570,7 +732,7 @@ async function parseLegacyHwpFile(
   }
 
   // Fallback to PrvText if BodyText produced nothing
-  if (paragraphCount === 0) {
+  if (paragraphCount === 0 && tableCount === 0) {
     const prv = CFB.find(container, "/PrvText");
     if (prv?.content) {
       const prvBytes = new Uint8Array(prv.content as any);
@@ -602,8 +764,8 @@ async function parseLegacyHwpFile(
     stats: {
       sectionCount: sections.length,
       paragraphCount,
-      tableCount: 0,
-      imageCount: 0,
+      tableCount,
+      imageCount,
       charCount,
     },
     previewLines,

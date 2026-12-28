@@ -298,13 +298,25 @@ function normalizeImageForJsPdf(
   });
 }
 
+export interface PdfToImageOptions {
+  format?: "jpeg" | "png";
+  scale?: number; // 1.5 | 2.0 | 3.0
+}
+
 /**
  * 5. PDF ➔ 이미지 변환 및 ZIP 압축 (PDF to Images)
+ * - JPG(경량) / PNG(무손실 선명) 및 해상도(1.5x / 2x / 3x) 선택 지원
  */
 export async function pdfToImageZip(
   file: File,
-  onProgress?: (progress: number) => void
+  onProgress?: (progress: number) => void,
+  options: PdfToImageOptions = {}
 ): Promise<Blob> {
+  const format = options.format || "jpeg";
+  const scale = options.scale || 2.0;
+  const mimeType = format === "png" ? "image/png" : "image/jpeg";
+  const ext = format === "png" ? "png" : "jpg";
+
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
@@ -318,12 +330,12 @@ export async function pdfToImageZip(
 
   for (let i = 1; i <= numPages; i++) {
     const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 2.0 });
+    const viewport = page.getViewport({ scale });
 
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
 
     if (ctx) {
       ctx.fillStyle = "#ffffff";
@@ -335,11 +347,11 @@ export async function pdfToImageZip(
       }).promise;
 
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), "image/jpeg", 0.95)
+        canvas.toBlob((b) => resolve(b), mimeType, format === "jpeg" ? 0.94 : undefined)
       );
 
       if (blob) {
-        zip.file(`${baseName}_page_${i}.jpg`, blob);
+        zip.file(`${baseName}_page_${String(i).padStart(2, "0")}.${ext}`, blob);
       }
     }
 
@@ -477,11 +489,15 @@ export function sanitizeXmlString(str: string): string {
 }
 
 /**
- * 11. PDF ➔ 워드 (.docx) 변환 (동적 로딩으로 초기 번들 경량화)
+ * 11. PDF ➔ 워드 (.docx) 변환 (편집 가능 / 원본 디자인 보존 모드 지원)
  */
-export async function pdfToWordDocx(file: File, onProgress?: (p: number) => void): Promise<Blob> {
+export async function pdfToWordDocx(
+  file: File,
+  onProgress?: (p: number) => void,
+  options?: { mode?: "editable" | "visual" }
+): Promise<Blob> {
   const { pdfToWordDocxImpl } = await import("./pdf-to-word-impl");
-  return pdfToWordDocxImpl(file, onProgress);
+  return pdfToWordDocxImpl(file, onProgress, options);
 }
 /**
  * 엑셀 블록 재귀 렌더링 헬퍼
@@ -554,10 +570,18 @@ function renderBlockToExcel(block: PdfBlock, allRows: (string | number)[][]) {
   }
 }
 
+export interface PdfToExcelOptions {
+  splitSheetsByPage?: boolean;
+}
+
 /**
- * 12. PDF ➔ 엑셀 (.xlsx) 변환 (2차원 공간 좌표 기반 열 자동 분할 & 수치 데이터 자동 인식)
+ * 12. PDF ➔ 엑셀 (.xlsx) 변환 (2차원 공간 좌표 기반 열 자동 분할 & 페이지별/단일 시트 선택 지원)
  */
-export async function pdfToExcelXlsx(file: File, onProgress?: (p: number) => void): Promise<Blob> {
+export async function pdfToExcelXlsx(
+  file: File,
+  onProgress?: (p: number) => void,
+  options: PdfToExcelOptions = {}
+): Promise<Blob> {
   const { parsePdfPageLayout } = await import("./pdf-layout-engine");
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
@@ -567,10 +591,12 @@ export async function pdfToExcelXlsx(file: File, onProgress?: (p: number) => voi
   const numPages = pdf.numPages;
 
   const allRows: (string | number)[][] = [];
+  const perPageSheets: { name: string; rows: (string | number)[][] }[] = [];
 
   for (let i = 1; i <= numPages; i++) {
     const page = await pdf.getPage(i);
     const layout = await parsePdfPageLayout(page, i);
+    const pageRows: (string | number)[][] = [];
 
     if (numPages > 1) {
       if (allRows.length > 0) {
@@ -581,11 +607,16 @@ export async function pdfToExcelXlsx(file: File, onProgress?: (p: number) => voi
 
     if (layout.hasText && layout.blocks.length > 0) {
       for (const block of layout.blocks) {
-        renderBlockToExcel(block, allRows);
+        renderBlockToExcel(block, pageRows);
       }
+      allRows.push(...pageRows);
     } else {
-      allRows.push([`[페이지 ${i}] 이미지/스캔본 페이지 (텍스트 레이어가 없습니다. 필요 시 OCR 메뉴를 이용하세요)`]);
+      const msg = `[페이지 ${i}] 이미지/스캔본 페이지 (텍스트 레이어가 없습니다. 필요 시 OCR 메뉴를 이용하세요)`;
+      pageRows.push([msg]);
+      allRows.push([msg]);
     }
+
+    perPageSheets.push({ name: `Page_${i}`, rows: pageRows });
 
     if (onProgress) {
       onProgress(Math.round((i / numPages) * 85));
@@ -596,21 +627,33 @@ export async function pdfToExcelXlsx(file: File, onProgress?: (p: number) => voi
     allRows.push(["추출된 내용이 없습니다."]);
   }
 
-  // 열 너비 자동 계산
-  const colWidths: number[] = [];
-  for (const row of allRows) {
-    row.forEach((cell, colIdx) => {
-      const str = String(cell ?? "");
-      const len = str.split("").reduce((acc, ch) => acc + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
-      colWidths[colIdx] = Math.max(colWidths[colIdx] || 10, len + 2);
-    });
-  }
+  const calcCols = (rows: (string | number)[][]) => {
+    const colWidths: number[] = [];
+    for (const row of rows) {
+      row.forEach((cell, colIdx) => {
+        const str = String(cell ?? "");
+        const len = str.split("").reduce((acc, ch) => acc + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
+        colWidths[colIdx] = Math.max(colWidths[colIdx] || 10, len + 2);
+      });
+    }
+    return colWidths.map((w) => ({ wch: Math.min(Math.max(w, 10), 60) }));
+  };
 
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(allRows);
-  ws["!cols"] = colWidths.map((w) => ({ wch: Math.min(Math.max(w, 10), 60) }));
-  XLSX.utils.book_append_sheet(wb, ws, "PDF_Export");
+
+  if (options.splitSheetsByPage && numPages > 1) {
+    for (const sheet of perPageSheets) {
+      const rowsToWrite = sheet.rows.length > 0 ? sheet.rows : [["내용 없음"]];
+      const ws = XLSX.utils.aoa_to_sheet(rowsToWrite);
+      ws["!cols"] = calcCols(rowsToWrite);
+      XLSX.utils.book_append_sheet(wb, ws, sheet.name);
+    }
+  } else {
+    const ws = XLSX.utils.aoa_to_sheet(allRows);
+    ws["!cols"] = calcCols(allRows);
+    XLSX.utils.book_append_sheet(wb, ws, "PDF_Export");
+  }
 
   if (onProgress) onProgress(95);
   const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
@@ -728,10 +771,21 @@ function renderBlockToPptx(
   }
 }
 
+export interface PdfToPptxOptions {
+  mode?: "visual" | "editable";
+}
+
 /**
- * 13. PDF ➔ 파워포인트 (.pptx) 변환 (2단 슬라이드 분할 & 딥블루 배너 & 인라인 이미지 추출 + 스캔본 자동 폴백)
+ * 13. PDF ➔ 파워포인트 (.pptx) 변환
+ * - visual: 원본 슬라이드 디자인·표·도표·한글 폰트 100% 그대로 고화질(2x Retina) 발표 슬라이드 생성
+ * - editable: 2단 분할·표·인라인 이미지를 편집 가능한 텍스트/표 개체로 복원
  */
-export async function pdfToPowerpointPptx(file: File, onProgress?: (p: number) => void): Promise<Blob> {
+export async function pdfToPowerpointPptx(
+  file: File,
+  onProgress?: (p: number) => void,
+  options: PdfToPptxOptions = {}
+): Promise<Blob> {
+  const mode = options.mode || "visual";
   const { parsePdfPageLayout } = await import("./pdf-layout-engine");
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
@@ -763,8 +817,36 @@ export async function pdfToPowerpointPptx(file: File, onProgress?: (p: number) =
 
   for (let i = 1; i <= numPages; i++) {
     const page = await pdf.getPage(i);
-    const layout = await parsePdfPageLayout(page, i);
     const slide = pres.addSlide();
+
+    if (mode === "visual") {
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+
+      if (ctx) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const imgDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        slide.addImage({
+          data: imgDataUrl,
+          x: 0,
+          y: 0,
+          w: "100%",
+          h: "100%",
+          sizing: { type: "contain", w: "100%", h: "100%" },
+        });
+      }
+
+      if (onProgress) onProgress(Math.round((i / numPages) * 90));
+      continue;
+    }
+
+    const layout = await parsePdfPageLayout(page, i);
 
     if (layout.hasText && layout.blocks.length > 0) {
       const currentYRef = { val: 0.45 };
@@ -941,6 +1023,27 @@ export async function compressPdf(
   const originalSize = file.size;
   const arrayBuffer = await file.arrayBuffer();
 
+  // For 'less' (High Quality / Vector-Preserving), try lossless stream optimization first so text remains selectable
+  if (level === "less") {
+    try {
+      if (onProgress) onProgress(30);
+      const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+      const streamCompressed = await pdfDoc.save({ useObjectStreams: true });
+      if (streamCompressed.byteLength < originalSize * 0.92) {
+        if (onProgress) onProgress(100);
+        const compressedSize = streamCompressed.byteLength;
+        return {
+          data: new Uint8Array(streamCompressed),
+          originalSize,
+          compressedSize,
+          ratio: Math.max(0, Math.round(((originalSize - compressedSize) / originalSize) * 100)),
+        };
+      }
+    } catch {
+      // fall through to gentle image compression
+    }
+  }
+
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
@@ -1030,6 +1133,7 @@ export interface PageNumberOptions {
   fontSize?: number;
   margin?: number;
   startNumber?: number;
+  skipFirstPage?: boolean;
 }
 
 function renderPageNumberToPng(
@@ -1090,17 +1194,24 @@ export async function addPageNumbersToPDF(
     fontSize = 11,
     margin = 25,
     startNumber = 1,
+    skipFirstPage = false,
   } = options;
 
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
   const pages = pdfDoc.getPages();
   const totalPages = pages.length;
+  const numberedTotal = skipFirstPage && totalPages > 1 ? totalPages - 1 : totalPages;
 
   for (let i = 0; i < totalPages; i++) {
+    if (skipFirstPage && i === 0 && totalPages > 1) {
+      if (onProgress) onProgress(Math.round(((i + 1) / totalPages) * 100));
+      continue;
+    }
+
     const page = pages[i];
     const { width, height } = page.getSize();
-    const currentPageNum = startNumber + i;
+    const currentPageNum = startNumber + (skipFirstPage ? i - 1 : i);
 
     // 대형 카탈로그(1275x906 pt 등) 및 다양한 용지 크기에 맞춘 비례 자동 계산
     const baseDim = Math.min(width, height);
@@ -1110,11 +1221,11 @@ export async function addPageNumbersToPDF(
 
     let text = `${currentPageNum}`;
     if (format === 'n_of_total') {
-      text = `${currentPageNum} / ${totalPages}`;
+      text = `${currentPageNum} / ${numberedTotal}`;
     } else if (format === 'page_n') {
       text = `Page ${currentPageNum}`;
     } else if (format === 'page_n_of_total') {
-      text = `Page ${currentPageNum} of ${totalPages}`;
+      text = `Page ${currentPageNum} of ${numberedTotal}`;
     }
 
     const { pngBytes, width: pnWidth, height: pnHeight } = renderPageNumberToPng(text, effectiveFontSize);

@@ -1,5 +1,4 @@
-import { PDFDocument } from "pdf-lib";
-import { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, HeadingLevel, Packer } from "docx";
+// pdf-lib and docx are dynamically imported inside export functions to keep /translate-pdf First Load JS ultra-light!
 
 export interface TranslatedPage {
   pageNumber: number;
@@ -239,6 +238,7 @@ export async function generateTranslatedPdf(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas context를 생성할 수 없습니다.");
 
+  const { PDFDocument } = await import("pdf-lib");
   const pdfDoc = await PDFDocument.create();
   const renderedImages: Uint8Array[] = [];
 
@@ -482,6 +482,8 @@ export async function generateTranslatedDocx(
   mode: "translated" | "comparison",
   meta: TranslationMeta
 ): Promise<Blob> {
+  const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, HeadingLevel, Packer } =
+    await import("docx");
   const children: any[] = [];
 
   // 문서 타이틀

@@ -14,6 +14,8 @@ import { FileText, Download, CheckCircle, RefreshCw, Archive } from "lucide-reac
 export default function PdfToImagePage() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number>(0);
+  const [imgFormat, setImgFormat] = useState<"jpeg" | "png">("jpeg");
+  const [imgScale, setImgScale] = useState<number>(2.0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [zipBlob, setZipBlob] = useState<Blob | null>(null);
@@ -40,7 +42,10 @@ export default function PdfToImagePage() {
       setIsProcessing(true);
       setProgress(5);
 
-      const resultBlob = await pdfToImageZip(file, (p) => setProgress(p));
+      const resultBlob = await pdfToImageZip(file, (p) => setProgress(p), {
+        format: imgFormat,
+        scale: imgScale,
+      });
       setZipBlob(resultBlob);
       setIsProcessing(false);
 
@@ -62,7 +67,7 @@ export default function PdfToImagePage() {
     {
       step: 2,
       title: "고화질 렌더링",
-      desc: "브라우저 엔진이 PDF의 각 페이지를 2배 고해상도 JPG 이미지로 신속하게 렌더링합니다.",
+      desc: "브라우저 엔진이 PDF의 각 페이지를 원하는 형식(JPG·PNG)과 해상도(최대 3배)로 신속하게 렌더링합니다.",
     },
     {
       step: 3,
@@ -129,14 +134,67 @@ export default function PdfToImagePage() {
             <MascotActionNotice
               mood="ready"
               title="PDF 문서가 준비되었습니다!"
-              description="각 페이지를 고화질 JPG 이미지로 렌더링한 후 ZIP 파일로 묶어 다운로드할 준비가 되었습니다."
+              description={`각 페이지를 ${imgScale}x 해상도 ${imgFormat === "png" ? "PNG" : "JPG"} 이미지로 렌더링한 후 ZIP 파일로 묶어 다운로드할 준비가 되었습니다.`}
               actionHint="우측 [이미지 변환 시작] 버튼을 눌러주세요!"
             />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 mb-2">이미지 파일 형식</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setImgFormat("jpeg")}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+                      imgFormat === "jpeg"
+                        ? "bg-rose-600 text-white border-rose-600"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    JPG (경량·추천)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImgFormat("png")}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+                      imgFormat === "png"
+                        ? "bg-rose-600 text-white border-rose-600"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    PNG (무손실 선명)
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 mb-2">출력 해상도 (DPI)</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { val: 1.5, label: "표준 (1.5x)" },
+                    { val: 2.0, label: "고화질 (2x)" },
+                    { val: 3.0, label: "초고화질 (3x)" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setImgScale(opt.val)}
+                      className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                        imgScale === opt.val
+                          ? "bg-rose-600 text-white border-rose-600"
+                          : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
 
             <div className="p-6 rounded-2xl bg-rose-50/40 border border-rose-100/80 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <h4 className="font-bold text-slate-900 text-base mb-1 flex items-center gap-2">
-                  <Archive className="w-4 h-4 text-rose-600" /> 모든 페이지를 고화질 JPG(ZIP)로 변환
+                  <Archive className="w-4 h-4 text-rose-600" /> 모든 페이지를 고화질 {imgFormat === "png" ? "PNG" : "JPG"}(ZIP)로 변환
                 </h4>
                 <p className="text-xs text-slate-500">
                   총 {pageCount}장의 이미지가 생성되며 ZIP 파일로 일괄 다운로드됩니다.
@@ -156,8 +214,8 @@ export default function PdfToImagePage() {
               <div className="space-y-4 animate-in fade-in">
                 <MascotActionNotice
                   mood="hooray"
-                  title="PDF ➔ JPG 변환 및 압축이 완료되었습니다!"
-                  description="고해상도 이미지 ZIP 파일이 준비되었습니다. 내 컴퓨터에 바로 저장하세요."
+                  title={`PDF ➔ ${imgFormat === "png" ? "PNG" : "JPG"} 변환 및 압축이 완료되었습니다!`}
+                  description={`고해상도(${imgScale}x) ${imgFormat === "png" ? "PNG" : "JPG"} 이미지 ZIP 파일이 준비되었습니다. 내 컴퓨터에 바로 저장하세요.`}
                   actionHint="아래 [ZIP 다시 다운로드] 버튼을 눌러 저장하세요!"
                 />
                 <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-4">

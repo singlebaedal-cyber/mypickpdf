@@ -14,6 +14,7 @@ import { FileSpreadsheet, Download, CheckCircle, RefreshCw } from "lucide-react"
 export default function PdfToExcelPage() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number>(0);
+  const [splitSheetsByPage, setSplitSheetsByPage] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [excelBlob, setExcelBlob] = useState<Blob | null>(null);
@@ -40,7 +41,7 @@ export default function PdfToExcelPage() {
       setIsProcessing(true);
       setProgress(20);
 
-      const result = await pdfToExcelXlsx(file, (p) => setProgress(p));
+      const result = await pdfToExcelXlsx(file, (p) => setProgress(p), { splitSheetsByPage });
       setExcelBlob(result);
       setIsProcessing(false);
 
@@ -119,6 +120,33 @@ export default function PdfToExcelPage() {
                 className="text-xs font-semibold text-slate-500 hover:text-rose-600 flex items-center gap-1"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> 다른 문서 선택
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSplitSheetsByPage(false)}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  !splitSheetsByPage
+                    ? "bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200"
+                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-sm text-slate-900 mb-1">단일 시트로 통합 추출 (기본)</div>
+                <p className="text-xs text-slate-600">모든 페이지의 표와 데이터를 하나의 시트에 이어서 정리합니다.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSplitSheetsByPage(true)}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  splitSheetsByPage
+                    ? "bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200"
+                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-sm text-slate-900 mb-1">페이지별 개별 시트 생성</div>
+                <p className="text-xs text-slate-600">각 PDF 페이지를 Page_1, Page_2 시트로 깔끔하게 분리해 저장합니다.</p>
               </button>
             </div>
 

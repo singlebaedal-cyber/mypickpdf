@@ -485,6 +485,75 @@ class KoreanCanvasPdfBuilder {
     this.cursorY += px;
   }
 
+  newPage() {
+    if (this.cursorY > this.marginTop + 10) {
+      this.startNewPage();
+    }
+  }
+
+  drawDivider() {
+    this.ensureSpace(22);
+    this.cursorY += 8;
+    this.ctx.save();
+    this.ctx.fillStyle = "#cbd5e1";
+    this.ctx.fillRect(this.marginX, this.cursorY, this.contentWidth, 1.5);
+    this.ctx.restore();
+    this.cursorY += 14;
+  }
+
+  drawCodeBlock(text: string) {
+    const clean = (text || "").replace(/\r\n/g, "\n").trim();
+    if (!clean) return;
+    const fontSize = 16;
+    const lineHeight = 25;
+    const pad = 16;
+    const font = `400 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, ${KOREAN_FONT_STACK}`;
+    const lines = this.wrapText(clean, this.contentWidth - pad * 2, font);
+
+    this.ctx.save();
+    for (let i = 0; i < lines.length; i++) {
+      this.ensureSpace(lineHeight + (i === 0 ? pad : 0));
+      const boxY = this.cursorY;
+      this.ctx.fillStyle = "#f1f5f9";
+      this.ctx.fillRect(this.marginX, boxY, this.contentWidth, lineHeight + (i === 0 ? pad / 2 : 0) + (i === lines.length - 1 ? pad / 2 : 0));
+      this.ctx.fillStyle = "#334155";
+      this.ctx.font = font;
+      this.ctx.textAlign = "left";
+      this.ctx.textBaseline = "top";
+      this.ctx.fillText(lines[i], this.marginX + pad, boxY + (i === 0 ? pad / 2 : 0));
+      this.cursorY += lineHeight + (i === 0 ? pad / 2 : 0) + (i === lines.length - 1 ? pad / 2 : 0);
+    }
+    this.cursorY += 14;
+    this.ctx.restore();
+  }
+
+  drawBlockquote(text: string) {
+    const clean = text.replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const fontSize = 19;
+    const lineHeight = Math.round(fontSize * 1.55);
+    const font = `400 ${fontSize}px ${KOREAN_FONT_STACK}`;
+    const lines = this.wrapText(clean, this.contentWidth - 36, font);
+
+    this.ctx.save();
+    this.ctx.font = font;
+    this.ctx.textAlign = "left";
+    this.ctx.textBaseline = "top";
+
+    for (const line of lines) {
+      this.ensureSpace(lineHeight);
+      this.ctx.fillStyle = "#f8fafc";
+      this.ctx.fillRect(this.marginX, this.cursorY - 2, this.contentWidth, lineHeight + 2);
+      this.ctx.fillStyle = "#3b82f6";
+      this.ctx.fillRect(this.marginX, this.cursorY - 2, 4, lineHeight + 2);
+      this.ctx.fillStyle = "#475569";
+      this.ctx.fillText(line, this.marginX + 20, this.cursorY);
+      this.cursorY += lineHeight;
+    }
+    this.cursorY += 12;
+    this.ctx.restore();
+  }
+
   wrapText(text: string, maxWidth: number, font: string): string[] {
     this.ctx.font = font;
     const lines: string[] = [];
@@ -533,7 +602,7 @@ class KoreanCanvasPdfBuilder {
     return lines;
   }
 
-  drawHeading(text: string, level: 1 | 2 | 3 = 1) {
+  drawHeading(text: string, level: 1 | 2 | 3 = 1, align: "left" | "center" | "right" = "left") {
     const clean = text.trim();
     if (!clean) return;
     const fontSize = level === 1 ? 34 : level === 2 ? 27 : 23;
@@ -549,12 +618,18 @@ class KoreanCanvasPdfBuilder {
     this.ctx.save();
     this.ctx.font = font;
     this.ctx.fillStyle = level === 1 ? "#0f172a" : "#1e293b";
-    this.ctx.textAlign = "left";
+    this.ctx.textAlign = align;
     this.ctx.textBaseline = "top";
+    const drawX =
+      align === "center"
+        ? this.widthPx / 2
+        : align === "right"
+          ? this.widthPx - this.marginX
+          : this.marginX;
 
     for (const line of lines) {
       this.ensureSpace(lineHeight);
-      this.ctx.fillText(line, this.marginX, this.cursorY);
+      this.ctx.fillText(line, drawX, this.cursorY);
       this.cursorY += lineHeight;
     }
 
@@ -568,27 +643,37 @@ class KoreanCanvasPdfBuilder {
     this.ctx.restore();
   }
 
-  drawParagraph(text: string, options: { bold?: boolean; indent?: number; color?: string; fontSize?: number } = {}) {
+  drawParagraph(
+    text: string,
+    options: { bold?: boolean; indent?: number; color?: string; fontSize?: number; align?: "left" | "center" | "right" } = {}
+  ) {
     const clean = text.replace(/\s+/g, " ").trim();
     if (!clean) return;
     const fontSize = options.fontSize || 20;
     const lineHeight = Math.round(fontSize * 1.6);
     const indent = options.indent || 0;
+    const align = options.align || "left";
     const font = `${options.bold ? "700" : "400"} ${fontSize}px ${KOREAN_FONT_STACK}`;
     const lines = this.wrapText(clean, this.contentWidth - indent, font);
 
     this.ctx.save();
     this.ctx.font = font;
     this.ctx.fillStyle = options.color || "#1e293b";
-    this.ctx.textAlign = "left";
+    this.ctx.textAlign = align;
     this.ctx.textBaseline = "top";
+    const drawX =
+      align === "center"
+        ? this.widthPx / 2
+        : align === "right"
+          ? this.widthPx - this.marginX
+          : this.marginX + indent;
 
     for (const line of lines) {
       this.ensureSpace(lineHeight);
       if (line === "") {
         this.cursorY += Math.round(lineHeight * 0.5);
       } else {
-        this.ctx.fillText(line, this.marginX + indent, this.cursorY);
+        this.ctx.fillText(line, drawX, this.cursorY);
         this.cursorY += lineHeight;
       }
     }
@@ -596,79 +681,105 @@ class KoreanCanvasPdfBuilder {
     this.ctx.restore();
   }
 
-  drawTable(rows: string[][], options: { headerRow?: boolean; fontSize?: number } = {}) {
+  drawTable(
+    rows: (string | { text: string; colSpan?: number; isHeader?: boolean; align?: "left" | "center" | "right" })[][],
+    options: { headerRow?: boolean; fontSize?: number; totalCols?: number } = {}
+  ) {
     if (!rows || rows.length === 0) return;
-    const colCount = Math.max(...rows.map((r) => r.length), 1);
+    const normRows = rows.map((r) =>
+      r.map((cell) =>
+        typeof cell === "string"
+          ? { text: cell, colSpan: 1, isHeader: false, align: undefined as "left" | "center" | "right" | undefined }
+          : { text: cell.text || "", colSpan: Math.max(1, cell.colSpan || 1), isHeader: Boolean(cell.isHeader), align: cell.align }
+      )
+    );
+
+    const colCount = Math.max(
+      options.totalCols || 1,
+      ...normRows.map((r) => r.reduce((acc, c) => acc + c.colSpan, 0)),
+      1
+    );
     const fontSize = options.fontSize || (colCount > 8 ? 14 : colCount > 5 ? 16 : 18);
     const padX = colCount > 8 ? 8 : 12;
     const padY = colCount > 8 ? 7 : 10;
     const lineHeight = Math.round(fontSize * 1.4);
 
-    // Compute proportional column widths based on content length
+    // Compute proportional column widths from non-merged cells
     const maxLens = new Array(colCount).fill(4);
-    for (const row of rows.slice(0, 60)) {
-      for (let c = 0; c < colCount; c++) {
-        const val = String(row[c] ?? "").trim();
-        const weighted = Math.min(36, Math.max(4, val.length));
-        if (weighted > maxLens[c]) maxLens[c] = weighted;
+    for (const row of normRows.slice(0, 80)) {
+      let colCursor = 0;
+      for (const cell of row) {
+        if (cell.colSpan === 1 && colCursor < colCount) {
+          const weighted = Math.min(36, Math.max(4, cell.text.trim().length));
+          if (weighted > maxLens[colCursor]) maxLens[colCursor] = weighted;
+        }
+        colCursor += cell.colSpan;
       }
     }
     const totalWeight = maxLens.reduce((a, b) => a + b, 0);
     const colWidths = maxLens.map((w) => (w / totalWeight) * this.contentWidth);
 
-    const drawSingleRow = (row: string[], isHeader: boolean, zebra: boolean) => {
-      const font = `${isHeader ? "700" : "400"} ${fontSize}px ${KOREAN_FONT_STACK}`;
-      const wrappedCells = Array.from({ length: colCount }, (_, c) => {
-        const cellText = String(row[c] ?? "").trim();
-        return this.wrapText(cellText, Math.max(24, colWidths[c] - padX * 2), font);
+    const drawSingleRow = (row: (typeof normRows)[number], isRowHeader: boolean, zebra: boolean) => {
+      let colCursor = 0;
+      const cellItems = row.map((cell) => {
+        const span = Math.min(cell.colSpan, Math.max(1, colCount - colCursor));
+        let cw = 0;
+        for (let k = 0; k < span; k++) cw += colWidths[colCursor + k] || 0;
+        const startX = this.marginX + colWidths.slice(0, colCursor).reduce((a, b) => a + b, 0);
+        colCursor += span;
+        const isHdr = isRowHeader || cell.isHeader;
+        const font = `${isHdr ? "700" : "400"} ${fontSize}px ${KOREAN_FONT_STACK}`;
+        const wrapped = this.wrapText(cell.text.trim(), Math.max(24, cw - padX * 2), font);
+        return { cell, startX, cw, isHdr, font, wrapped, span };
       });
-      const maxLines = Math.max(1, ...wrappedCells.map((l) => l.length));
+
+      const maxLines = Math.max(1, ...cellItems.map((it) => it.wrapped.length));
       const rowHeight = Math.min(this.maxY - this.marginTop, maxLines * lineHeight + padY * 2);
 
       this.ensureSpace(rowHeight);
 
-      let x = this.marginX;
-      for (let c = 0; c < colCount; c++) {
-        const cw = colWidths[c];
-        // Cell fill
-        this.ctx.fillStyle = isHeader ? "#e2e8f0" : zebra ? "#f8fafc" : "#ffffff";
-        this.ctx.fillRect(x, this.cursorY, cw, rowHeight);
+      for (const it of cellItems) {
+        this.ctx.fillStyle = it.isHdr ? "#e2e8f0" : it.span > 1 ? "#f1f5f9" : zebra ? "#f8fafc" : "#ffffff";
+        this.ctx.fillRect(it.startX, this.cursorY, it.cw, rowHeight);
 
-        // Cell border
         this.ctx.strokeStyle = "#cbd5e1";
         this.ctx.lineWidth = 1;
-        this.ctx.strokeRect(x, this.cursorY, cw, rowHeight);
+        this.ctx.strokeRect(it.startX, this.cursorY, it.cw, rowHeight);
 
-        // Cell text
         this.ctx.save();
         this.ctx.beginPath();
-        this.ctx.rect(x + 2, this.cursorY + 2, Math.max(1, cw - 4), Math.max(1, rowHeight - 4));
+        this.ctx.rect(it.startX + 2, this.cursorY + 2, Math.max(1, it.cw - 4), Math.max(1, rowHeight - 4));
         this.ctx.clip();
 
-        this.ctx.font = font;
-        this.ctx.fillStyle = isHeader ? "#0f172a" : "#334155";
+        this.ctx.font = it.font;
+        this.ctx.fillStyle = it.isHdr ? "#0f172a" : "#334155";
         this.ctx.textBaseline = "top";
 
-        const rawStr = String(row[c] ?? "").trim();
-        const isNumeric = !isHeader && /^-?[\d,]+(\.\d+)?%?$/.test(rawStr) && rawStr.length > 0;
-        this.ctx.textAlign = isNumeric ? "right" : "left";
+        const rawStr = it.cell.text.trim();
+        const isNumeric = !it.isHdr && /^-?[\d,]+(\.\d+)?%?$/.test(rawStr) && rawStr.length > 0;
+        const cellAlign = it.cell.align || (it.span > 1 ? "center" : isNumeric ? "right" : "left");
+        this.ctx.textAlign = cellAlign;
 
-        const lines = wrappedCells[c];
-        for (let li = 0; li < lines.length; li++) {
-          const tx = isNumeric ? x + cw - padX : x + padX;
-          this.ctx.fillText(lines[li], tx, this.cursorY + padY + li * lineHeight);
+        const tx =
+          cellAlign === "center"
+            ? it.startX + it.cw / 2
+            : cellAlign === "right"
+              ? it.startX + it.cw - padX
+              : it.startX + padX;
+
+        for (let li = 0; li < it.wrapped.length; li++) {
+          this.ctx.fillText(it.wrapped[li], tx, this.cursorY + padY + li * lineHeight);
         }
         this.ctx.restore();
-        x += cw;
       }
 
       this.cursorY += rowHeight;
     };
 
     const hasHeader = options.headerRow !== false;
-    for (let r = 0; r < rows.length; r++) {
+    for (let r = 0; r < normRows.length; r++) {
       const isHeader = hasHeader && r === 0;
-      drawSingleRow(rows[r], isHeader, !isHeader && r % 2 === 0);
+      drawSingleRow(normRows[r], isHeader, !isHeader && r % 2 === 0);
     }
 
     this.cursorY += 18;
@@ -739,20 +850,27 @@ async function renderDomNodeToBuilder(node: Node, builder: KoreanCanvasPdfBuilde
 
   if (tag === "script" || tag === "style" || tag === "noscript" || tag === "head") return;
 
+  const extractAlign = (el: HTMLElement): "left" | "center" | "right" => {
+    const raw = (el.style?.textAlign || el.getAttribute("align") || "").toLowerCase();
+    if (raw === "center") return "center";
+    if (raw === "right") return "right";
+    return "left";
+  };
+
   if (tag === "h1") {
-    builder.drawHeading(el.textContent || "", 1);
+    builder.drawHeading(el.textContent || "", 1, extractAlign(el));
     return;
   }
   if (tag === "h2") {
-    builder.drawHeading(el.textContent || "", 2);
+    builder.drawHeading(el.textContent || "", 2, extractAlign(el));
     return;
   }
   if (tag === "h3" || tag === "h4" || tag === "h5" || tag === "h6") {
-    builder.drawHeading(el.textContent || "", 3);
+    builder.drawHeading(el.textContent || "", 3, extractAlign(el));
     return;
   }
   if (tag === "hr") {
-    builder.addSpace(14);
+    builder.drawDivider();
     return;
   }
   if (tag === "img") {
@@ -761,12 +879,20 @@ async function renderDomNodeToBuilder(node: Node, builder: KoreanCanvasPdfBuilde
     return;
   }
   if (tag === "table") {
-    const rows: string[][] = [];
+    const rows: { text: string; colSpan?: number; isHeader?: boolean; align?: "left" | "center" | "right" }[][] = [];
     const trList = el.querySelectorAll("tr");
     trList.forEach((tr) => {
-      const cells: string[] = [];
+      const cells: { text: string; colSpan?: number; isHeader?: boolean; align?: "left" | "center" | "right" }[] = [];
       tr.querySelectorAll("th, td").forEach((cell) => {
-        cells.push((cell.textContent || "").replace(/\s+/g, " ").trim());
+        const cEl = cell as HTMLElement;
+        const colSpan = Math.max(1, parseInt(cEl.getAttribute("colspan") || "1", 10));
+        const isHeader = cEl.tagName.toLowerCase() === "th";
+        cells.push({
+          text: (cEl.textContent || "").replace(/\s+/g, " ").trim(),
+          colSpan,
+          isHeader,
+          align: extractAlign(cEl) !== "left" ? extractAlign(cEl) : isHeader ? "center" : undefined,
+        });
       });
       if (cells.length > 0) rows.push(cells);
     });
@@ -789,7 +915,15 @@ async function renderDomNodeToBuilder(node: Node, builder: KoreanCanvasPdfBuilde
     builder.addSpace(6);
     return;
   }
-  if (tag === "p" || tag === "blockquote" || tag === "pre") {
+  if (tag === "pre") {
+    builder.drawCodeBlock(el.textContent || "");
+    return;
+  }
+  if (tag === "blockquote") {
+    builder.drawBlockquote(el.textContent || "");
+    return;
+  }
+  if (tag === "p") {
     // Check if paragraph contains embedded images
     const imgs = el.querySelectorAll("img");
     if (imgs.length > 0) {
@@ -803,8 +937,8 @@ async function renderDomNodeToBuilder(node: Node, builder: KoreanCanvasPdfBuilde
       const isBold = Boolean(el.querySelector("strong, b")) && el.textContent === el.querySelector("strong, b")?.textContent;
       builder.drawParagraph(text, {
         bold: isBold,
-        indent: tag === "blockquote" ? 28 : 0,
-        color: tag === "blockquote" ? "#475569" : "#1e293b",
+        align: extractAlign(el),
+        color: el.style?.color || "#1e293b",
       });
     }
     return;
@@ -879,21 +1013,56 @@ export async function convertExcelToPdfWithMeta(
     throw new Error("엑셀 파일에 시트가 존재하지 않습니다.");
   }
 
-  // Determine orientation based on max columns across sheets
+  // Determine orientation and preserve ws["!merges"] horizontal colSpans across all sheets
   let maxColsOverall = 1;
-  const parsedSheets: { name: string; rows: string[][] }[] = [];
+  type StyledCell = { text: string; colSpan?: number; isHeader?: boolean; align?: "left" | "center" | "right" };
+  const parsedSheets: { name: string; rows: StyledCell[][]; totalCols: number }[] = [];
 
   for (const name of sheetNames) {
     const ws = workbook.Sheets[name];
     const rawRows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
-    const nonEmptyRows = rawRows
-      .filter((r) => Array.isArray(r) && r.some((cell) => String(cell ?? "").trim() !== ""))
-      .map((r) => r.map((cell) => (cell !== undefined && cell !== null ? String(cell) : "")));
+    const merges: { s: { r: number; c: number }; e: { r: number; c: number } }[] = (ws["!merges"] as any) || [];
 
-    if (nonEmptyRows.length > 0) {
-      const sheetMaxCols = Math.max(...nonEmptyRows.map((r) => r.length), 1);
+    const mergeStartMap = new Map<string, number>();
+    const mergeSkipSet = new Set<string>();
+    for (const m of merges) {
+      const span = m.e.c - m.s.c + 1;
+      if (span > 1) {
+        for (let r = m.s.r; r <= m.e.r; r++) {
+          mergeStartMap.set(`${r}:${m.s.c}`, span);
+          for (let c = m.s.c + 1; c <= m.e.c; c++) {
+            mergeSkipSet.add(`${r}:${c}`);
+          }
+        }
+      }
+    }
+
+    const sheetRows: StyledCell[][] = [];
+    let sheetMaxCols = 1;
+
+    for (let r = 0; r < rawRows.length; r++) {
+      const rawRow = rawRows[r];
+      if (!Array.isArray(rawRow) || !rawRow.some((cell) => String(cell ?? "").trim() !== "")) continue;
+      if (rawRow.length > sheetMaxCols) sheetMaxCols = rawRow.length;
+
+      const styledRow: StyledCell[] = [];
+      for (let c = 0; c < rawRow.length; c++) {
+        if (mergeSkipSet.has(`${r}:${c}`)) continue;
+        const span = mergeStartMap.get(`${r}:${c}`) || 1;
+        const val = rawRow[c] !== undefined && rawRow[c] !== null ? String(rawRow[c]) : "";
+        styledRow.push({
+          text: val,
+          colSpan: span,
+          isHeader: sheetRows.length === 0,
+          align: span > 1 ? "center" : undefined,
+        });
+      }
+      if (styledRow.length > 0) sheetRows.push(styledRow);
+    }
+
+    if (sheetRows.length > 0) {
       if (sheetMaxCols > maxColsOverall) maxColsOverall = sheetMaxCols;
-      parsedSheets.push({ name, rows: nonEmptyRows });
+      parsedSheets.push({ name, rows: sheetRows, totalCols: sheetMaxCols });
     }
   }
 
@@ -903,19 +1072,31 @@ export async function convertExcelToPdfWithMeta(
 
   for (let sIdx = 0; sIdx < parsedSheets.length; sIdx++) {
     const sheet = parsedSheets[sIdx];
+    if (sIdx > 0) builder.newPage();
     builder.drawHeading(sheet.name, 1);
 
-    // Split ultra-wide sheets (>12 cols) into readable horizontal column chunks so nothing is ever truncated
-    const maxColsPerTable = 12;
-    const totalCols = Math.max(...sheet.rows.map((r) => r.length), 1);
-
-    for (let startCol = 0; startCol < totalCols; startCol += maxColsPerTable) {
-      const endCol = Math.min(totalCols, startCol + maxColsPerTable);
-      if (startCol > 0) {
-        builder.drawHeading(`${sheet.name} (열 ${startCol + 1}~${endCol})`, 2);
+    // If <= 12 columns, preserve full merged-cell structure directly; otherwise slice wide sheets safely
+    if (sheet.totalCols <= 12) {
+      builder.drawTable(sheet.rows, { headerRow: true, totalCols: sheet.totalCols });
+    } else {
+      // Expand to flat matrix for clean 12-column horizontal chunking
+      const flatRows = sheet.rows.map((row) => {
+        const flat: string[] = [];
+        for (const c of row) {
+          flat.push(c.text);
+          for (let k = 1; k < (c.colSpan || 1); k++) flat.push("");
+        }
+        return flat;
+      });
+      const maxColsPerTable = 12;
+      for (let startCol = 0; startCol < sheet.totalCols; startCol += maxColsPerTable) {
+        const endCol = Math.min(sheet.totalCols, startCol + maxColsPerTable);
+        if (startCol > 0) {
+          builder.drawHeading(`${sheet.name} (열 ${startCol + 1}~${endCol})`, 2);
+        }
+        const slicedRows = flatRows.map((r) => r.slice(startCol, endCol));
+        builder.drawTable(slicedRows, { headerRow: true });
       }
-      const slicedRows = sheet.rows.map((r) => r.slice(startCol, endCol));
-      builder.drawTable(slicedRows, { headerRow: true });
     }
 
     if (onProgress) {
