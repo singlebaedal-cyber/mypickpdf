@@ -180,7 +180,7 @@ export default function RootLayout({
           <GlobalWelcomeBanner />
           <KakaoInAppBanner />
           <Navbar />
-          <main className="flex-grow">{children}</main>
+          <main className="flex-grow pb-16">{children}</main>
           <Footer />
           <BackToTopButton />
           <RecentToolTracker />

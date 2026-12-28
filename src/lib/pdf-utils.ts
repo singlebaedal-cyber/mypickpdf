@@ -1,5 +1,5 @@
-import { PDFDocument, PDFName, degrees, rgb, StandardFonts } from "pdf-lib";
-import { parsePdfPageLayout, PdfBlock } from "./pdf-layout-engine";
+import type { PDFDocument } from "pdf-lib";
+import type { PdfBlock } from "./pdf-layout-engine";
 
 /**
  * 브라우저 다운로드 헬퍼 함수
@@ -78,6 +78,7 @@ export async function downloadBlob(data: Uint8Array | Blob, filename: string, mi
  * - %%EOF 뒤에 붙은 쓰레기 바이트/HTML 주석 자동 절삭 및 복구
  */
 export async function safeLoadPdfDoc(arrayBuffer: ArrayBuffer): Promise<PDFDocument> {
+  const { PDFDocument } = await import("pdf-lib");
   try {
     return await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
   } catch (firstErr) {
@@ -112,6 +113,7 @@ export async function safeLoadPdfDoc(arrayBuffer: ArrayBuffer): Promise<PDFDocum
  * 1. PDF 합치기 (Merge PDF)
  */
 export async function mergePDFs(files: File[], onProgress?: (progress: number) => void): Promise<Uint8Array> {
+  const { PDFDocument } = await import("pdf-lib");
   const mergedPdf = await PDFDocument.create();
   const total = files.length;
 
@@ -134,6 +136,7 @@ export async function mergePDFs(files: File[], onProgress?: (progress: number) =
  * 2. PDF 회전 (Rotate PDF)
  */
 export async function rotatePDF(file: File, angleDegrees: number): Promise<Uint8Array> {
+  const { degrees } = await import("pdf-lib");
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
   const pages = pdfDoc.getPages();
@@ -176,6 +179,7 @@ export function parsePageRange(rangeStr: string, maxPages: number): number[] {
 }
 
 export async function extractPDFPages(file: File, pageIndices: number[]): Promise<Uint8Array> {
+  const { PDFDocument } = await import("pdf-lib");
   const arrayBuffer = await file.arrayBuffer();
   const sourcePdf = await safeLoadPdfDoc(arrayBuffer);
   const newPdf = await PDFDocument.create();
@@ -554,6 +558,7 @@ function renderBlockToExcel(block: PdfBlock, allRows: (string | number)[][]) {
  * 12. PDF ➔ 엑셀 (.xlsx) 변환 (2차원 공간 좌표 기반 열 자동 분할 & 수치 데이터 자동 인식)
  */
 export async function pdfToExcelXlsx(file: File, onProgress?: (p: number) => void): Promise<Blob> {
+  const { parsePdfPageLayout } = await import("./pdf-layout-engine");
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
@@ -727,6 +732,7 @@ function renderBlockToPptx(
  * 13. PDF ➔ 파워포인트 (.pptx) 변환 (2단 슬라이드 분할 & 딥블루 배너 & 인라인 이미지 추출 + 스캔본 자동 폴백)
  */
 export async function pdfToPowerpointPptx(file: File, onProgress?: (p: number) => void): Promise<Blob> {
+  const { parsePdfPageLayout } = await import("./pdf-layout-engine");
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
@@ -853,6 +859,7 @@ export async function pdfToPowerpointPptx(file: File, onProgress?: (p: number) =
  * - 표준 XMP Metadata Stream (pdfaid:part=1, pdfaid:conformance=B) 주입 및 Catalog 연결
  */
 export async function pdfToPdfA(file: File, onProgress?: (p: number) => void): Promise<Uint8Array> {
+  const { PDFName } = await import("pdf-lib");
   if (onProgress) onProgress(25);
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
@@ -1222,6 +1229,7 @@ export async function addWatermarkToPDF(
   options: WatermarkOptions,
   onProgress?: (progress: number) => void
 ): Promise<Uint8Array> {
+  const { degrees } = await import("pdf-lib");
   const {
     text,
     opacity = 0.25,
@@ -1341,6 +1349,7 @@ export async function exportEditedPdf(
   editsByPage: Record<number, PageEdits>,
   onProgress?: (progress: number) => void
 ): Promise<Uint8Array> {
+  const { degrees } = await import("pdf-lib");
   const arrayBuffer = fileOrBuffer instanceof File ? await fileOrBuffer.arrayBuffer() : fileOrBuffer;
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
   const pages = pdfDoc.getPages();

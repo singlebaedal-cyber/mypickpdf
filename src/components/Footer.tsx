@@ -13,7 +13,7 @@ export default function Footer() {
   const [isSponsorOpen, setIsSponsorOpen] = useState(false);
 
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-14 pb-10 border-t border-slate-800">
+    <footer className="bg-slate-900 text-slate-300 pt-14 pb-24 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Guarantee Banner */}
         <div className="mb-12 p-6 rounded-3xl bg-gradient-to-r from-slate-800/80 to-slate-800/40 border border-slate-700/60 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -86,6 +86,11 @@ export default function Footer() {
               <li>
                 <Link href="/pdf-to-hwp" className="hover:text-rose-400 transition-colors font-bold text-blue-400">
                   {t("tool_pdf_to_hwp")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/hwp-to-pdf" className="hover:text-rose-400 transition-colors font-bold text-sky-400">
+                  {t("tool_hwp_to_pdf")}
                 </Link>
               </li>
               <li>

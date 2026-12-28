@@ -46,7 +46,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/contact", priority: 0.5, changeFrequency: "monthly" as const },
   ];
 
-  const CORE_LAST_MODIFIED = new Date("2026-11-20");
+  const CORE_LAST_MODIFIED = new Date("2026-12-28");
 
   const coreEntries: MetadataRoute.Sitemap = coreRoutes.map((route) => ({
     url: `${baseUrl}${route.url}`,

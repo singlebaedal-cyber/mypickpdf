@@ -29,6 +29,7 @@ No files, documents, text layers, or personal metadata ever leave the user's mac
 - **Add Watermark** (https://pdfpick.kr/add-watermark): Stamp confidential, copyright, or draft watermarks with angle and opacity control.
 
 ### 2. Office Document & Format Conversions
+- **HWP / HWPX to PDF, Word, Excel, TXT** (https://pdfpick.kr/hwp-to-pdf): Convert Korean Hangul Word Processor (.hwpx, .hwp) files including multi-section portrait/landscape layouts, tables, and embedded images into PDF, editable Word (.docx), Excel (.xlsx), or plain text completely offline in the browser.
 - **Word to PDF** (https://pdfpick.kr/word-to-pdf): Convert Microsoft Word (.docx) files into clean, print-ready PDFs.
 - **PowerPoint to PDF** (https://pdfpick.kr/powerpoint-to-pdf): Convert slide presentations (.pptx) into standard PDF documents.
 - **Excel to PDF** (https://pdfpick.kr/excel-to-pdf): Convert spreadsheets (.xlsx) into structured PDF tables.

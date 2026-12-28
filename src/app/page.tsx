@@ -45,6 +45,7 @@ export default function HomePage() {
 
   const coreTools = [
     { title: t("tool_pdf_to_hwp"), desc: t("tool_pdf_to_hwp_desc"), href: "/pdf-to-hwp", icon: FileText, color: "from-blue-600 to-cyan-600", badge: lang === "ko" ? "한글/HWP" : "HWPX" },
+    { title: t("tool_hwp_to_pdf"), desc: t("tool_hwp_to_pdf_desc"), href: "/hwp-to-pdf", icon: FileText, color: "from-sky-500 to-blue-600", badge: "NEW" },
     { title: t("tool_edit"), desc: t("tool_edit_desc"), href: "/edit-pdf", icon: PenTool, color: "from-rose-500 to-pink-600", badge: "NEW" },
     { title: t("tool_merge"), desc: t("tool_merge_desc"), href: "/merge-pdf", icon: Files, color: "from-rose-500 to-red-600", badge: "BEST" },
     { title: t("tool_compress"), desc: t("tool_compress_desc"), href: "/compress-pdf", icon: Minimize2, color: "from-emerald-500 to-teal-600", badge: "HOT" },
@@ -62,6 +63,7 @@ export default function HomePage() {
   ];
 
   const toPdfTools = [
+    { title: t("tool_hwp_to_pdf"), desc: t("tool_hwp_to_pdf_desc"), href: "/hwp-to-pdf", icon: FileText, color: "from-sky-500 to-blue-600", badge: "HWPX" },
     { title: t("tool_img_to_pdf"), desc: t("tool_img_to_pdf_desc"), href: "/image-to-pdf", icon: ImageIcon, color: "from-blue-500 to-indigo-600", badge: "JPG/PNG" },
     { title: t("tool_word_to_pdf"), desc: t("tool_word_to_pdf_desc"), href: "/word-to-pdf", icon: FileText, color: "from-blue-600 to-sky-600", badge: "WORD" },
     { title: t("tool_ppt_to_pdf"), desc: t("tool_ppt_to_pdf_desc"), href: "/powerpoint-to-pdf", icon: Presentation, color: "from-orange-500 to-amber-600", badge: "PPT" },
