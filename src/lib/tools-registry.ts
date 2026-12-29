@@ -21,6 +21,8 @@ import {
   Archive,
   Video,
   Sparkles,
+  Images,
+  ImageDown,
   LucideIcon,
 } from "lucide-react";
 import { translations } from "@/lib/i18n";
@@ -233,6 +235,18 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     badge: "HOT",
     keywords: ["gif", "움짤", "동영상gif", "video to gif", "애니메이션"],
   },
+  {
+    id: "compress-image",
+    href: "/compress-image",
+    titleKey: "tool_compress_image",
+    descKey: "tool_compress_image_desc",
+    icon: ImageDown,
+    category: "media",
+    colorGradient: "from-emerald-500 to-teal-600",
+    colorLight: "text-emerald-600 bg-emerald-50",
+    badge: "WEBP/JPG",
+    keywords: ["이미지압축", "사진용량줄이기", "webp", "jpg", "png", "리사이즈", "compress image"],
+  },
 
   // 3. To PDF
   {
@@ -344,6 +358,18 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     colorLight: "text-amber-500 bg-amber-50",
     badge: "JPG",
     keywords: ["jpg", "png", "이미지추출", "그림저장", "pdf to image"],
+  },
+  {
+    id: "extract-images",
+    href: "/extract-images",
+    titleKey: "tool_extract_images",
+    descKey: "tool_extract_images_desc",
+    icon: Images,
+    category: "convert_from",
+    colorGradient: "from-rose-500 to-amber-600",
+    colorLight: "text-rose-600 bg-rose-50",
+    badge: "원본사진",
+    keywords: ["사진추출", "이미지추출", "그림저장", "extract images", "pdf 사진"],
   },
   {
     id: "pdf-to-powerpoint",

@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/crop-pdf", priority: 0.9, changeFrequency: "weekly" as const },
     
     // Video & Media Tools
+    { url: "/compress-image", priority: 0.95, changeFrequency: "weekly" as const },
     { url: "/compress-video", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/video-to-gif", priority: 0.9, changeFrequency: "weekly" as const },
     
@@ -37,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     // From PDF
     { url: "/pdf-to-image", priority: 0.9, changeFrequency: "weekly" as const },
+    { url: "/extract-images", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/pdf-to-word", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/pdf-to-powerpoint", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/pdf-to-excel", priority: 0.9, changeFrequency: "weekly" as const },

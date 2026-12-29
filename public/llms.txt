@@ -42,12 +42,14 @@ No files, documents, text layers, or personal metadata ever leave the user's mac
 - **HTML to PDF** (https://pdfpick.kr/html-to-pdf): Convert raw HTML snippets or web layout code into PDF.
 - **PDF to HWP / HWPX** (https://pdfpick.kr/pdf-to-hwp): Special conversion for Korean Hangul Word Processor format used in public institutions and government bids.
 - **PDF to Image** (https://pdfpick.kr/pdf-to-image): Extract high-resolution JPG or PNG images from each PDF page.
+- **Extract Embedded PDF Images** (https://pdfpick.kr/extract-images): Extract original embedded photos and graphics from inside PDF documents as PNG or ZIP locally.
 - **PDF to Word** (https://pdfpick.kr/pdf-to-word): Extract and convert PDF documents into editable Word (.docx).
 - **PDF to PowerPoint** (https://pdfpick.kr/pdf-to-powerpoint): Convert PDF presentation decks into editable PowerPoint (.pptx).
 - **PDF to Excel** (https://pdfpick.kr/pdf-to-excel): Convert tabular PDF reports into editable Excel spreadsheets.
 - **PDF to PDF/A** (https://pdfpick.kr/pdf-to-pdfa): Convert regular PDFs into ISO 19005-1 archival standard for legal compliance and long-term storage.
 
-### 3. Media & Video Compression
+### 3. Media, Image & Video Optimization
+- **Compress & Convert Images** (https://pdfpick.kr/compress-image): Batch-compress JPG, PNG, and WebP images up to 80% smaller with format conversion and resizing locally in the browser.
 - **Compress Video** (https://pdfpick.kr/compress-video): High-efficiency browser-local MP4/WebM video compression with hardware acceleration.
 - **Video to GIF** (https://pdfpick.kr/video-to-gif): Convert video clips into smooth animated GIFs with custom FPS, resolution, and loop settings.
 

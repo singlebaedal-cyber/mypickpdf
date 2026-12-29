@@ -24,6 +24,8 @@ import {
   Unlock,
   GitCompareArrows,
   Crop,
+  Images,
+  ImageDown,
   Video,
   FileVideo,
   BookOpen,
@@ -67,7 +69,8 @@ export default function HomePage() {
   ];
 
   const mediaTools = [
-    { title: t("tool_compress_video"), desc: t("tool_compress_video_desc"), href: "/compress-video", icon: Video, color: "from-purple-600 to-indigo-600", badge: "NEW" },
+    { title: t("tool_compress_image"), desc: t("tool_compress_image_desc"), href: "/compress-image", icon: ImageDown, color: "from-emerald-500 to-teal-600", badge: "NEW" },
+    { title: t("tool_compress_video"), desc: t("tool_compress_video_desc"), href: "/compress-video", icon: Video, color: "from-purple-600 to-indigo-600", badge: "VIDEO" },
     { title: t("tool_video_to_gif"), desc: t("tool_video_to_gif_desc"), href: "/video-to-gif", icon: Sparkles, color: "from-pink-500 to-rose-600", badge: "HOT" },
   ];
 
@@ -84,6 +87,7 @@ export default function HomePage() {
     { title: t("tool_pdf_to_hwp"), desc: t("tool_pdf_to_hwp_desc"), href: "/pdf-to-hwp", icon: FileText, color: "from-blue-600 to-cyan-600", badge: "HWPX" },
     { title: t("tool_pdf_to_word"), desc: t("tool_pdf_to_word_desc"), href: "/pdf-to-word", icon: FileText, color: "from-blue-600 to-indigo-600", badge: "TO DOCX" },
     { title: t("tool_pdf_to_img"), desc: t("tool_pdf_to_img_desc"), href: "/pdf-to-image", icon: ImageIcon, color: "from-amber-500 to-rose-600", badge: "TO JPG" },
+    { title: t("tool_extract_images"), desc: t("tool_extract_images_desc"), href: "/extract-images", icon: Images, color: "from-rose-500 to-amber-600", badge: "NEW" },
     { title: t("tool_pdf_to_ppt"), desc: t("tool_pdf_to_ppt_desc"), href: "/pdf-to-powerpoint", icon: Presentation, color: "from-orange-600 to-red-600", badge: "TO PPTX" },
     { title: t("tool_pdf_to_excel"), desc: t("tool_pdf_to_excel_desc"), href: "/pdf-to-excel", icon: FileSpreadsheet, color: "from-emerald-600 to-teal-700", badge: "TO XLSX" },
     { title: t("tool_pdf_to_pdfa"), desc: t("tool_pdf_to_pdfa_desc"), href: "/pdf-to-pdfa", icon: Archive, color: "from-indigo-600 to-purple-600", badge: "PDF/A" },

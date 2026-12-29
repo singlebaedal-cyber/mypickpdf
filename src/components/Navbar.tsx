@@ -29,6 +29,8 @@ import {
   Unlock,
   GitCompareArrows,
   Crop,
+  Images,
+  ImageDown,
   Video,
   Sparkles,
   BookOpen,
@@ -151,6 +153,7 @@ export default function Navbar() {
   const fromPdfTools = [
     { name: t("tool_pdf_to_hwp"), href: "/pdf-to-hwp", icon: FileText, color: "text-blue-600 bg-blue-50" },
     { name: t("tool_pdf_to_img"), href: "/pdf-to-image", icon: ImageIcon, color: "text-amber-500 bg-amber-50" },
+    { name: t("tool_extract_images"), href: "/extract-images", icon: Images, color: "text-rose-600 bg-rose-50" },
     { name: t("tool_pdf_to_word"), href: "/pdf-to-word", icon: FileText, color: "text-blue-600 bg-blue-50" },
     { name: t("tool_pdf_to_ppt"), href: "/pdf-to-powerpoint", icon: Presentation, color: "text-orange-600 bg-orange-50" },
     { name: t("tool_pdf_to_excel"), href: "/pdf-to-excel", icon: FileSpreadsheet, color: "text-emerald-600 bg-emerald-50" },
@@ -158,6 +161,7 @@ export default function Navbar() {
   ];
 
   const mediaTools = [
+    { name: t("tool_compress_image"), href: "/compress-image", icon: ImageDown, color: "text-emerald-600 bg-emerald-50" },
     { name: t("tool_compress_video"), href: "/compress-video", icon: Video, color: "text-purple-600 bg-purple-50" },
     { name: t("tool_video_to_gif"), href: "/video-to-gif", icon: Sparkles, color: "text-pink-600 bg-pink-50" },
   ];

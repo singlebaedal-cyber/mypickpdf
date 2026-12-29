@@ -340,6 +340,32 @@ export const TOOLS_SEO_MAP: Record<string, ToolSeoData> = {
       "Crop PDF",
     ],
   },
+  "extract-images": {
+    title: "PDF 이미지·사진 추출 무료 - PDF 본문 속 원본 그림 ZIP 일괄 저장",
+    description:
+      "PDF 문서 안에 들어 있는 고화질 사진·제품 이미지·도표 원본만 화질 저하 없이 자동으로 스캔하여 개별 PNG 또는 ZIP 압축 파일로 즉시 추출하세요.",
+    canonical: "https://pdfpick.kr/extract-images",
+    keywords: [
+      "PDF 이미지 추출",
+      "PDF 사진 추출",
+      "PDF 그림 저장",
+      "PDF 내장 사진 꺼내기",
+      "Extract PDF Images",
+    ],
+  },
+  "compress-image": {
+    title: "이미지 용량 줄이기·WebP/JPG 변환 무료 - 사진 여러 장 일괄 압축",
+    description:
+      "JPG, PNG, WebP 사진 파일 용량을 화질 저하 없이 최대 80% 일괄 압축하고, 초경량 WebP·JPG 포맷 변환 및 해상도 리사이즈를 서버 업로드 없이 1초 만에 처리하세요.",
+    canonical: "https://pdfpick.kr/compress-image",
+    keywords: [
+      "이미지 용량 줄이기",
+      "사진 용량 줄이기 무료",
+      "PNG JPG 변환",
+      "WebP 변환기 무료",
+      "이미지 일괄 압축",
+    ],
+  },
   "html-to-pdf": {
     title: "HTML PDF 변환 무료 - 웹페이지·전자영수증·HTML 코드 A4 PDF 저장",
     description:

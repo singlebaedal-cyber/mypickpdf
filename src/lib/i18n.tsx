@@ -98,6 +98,8 @@ const koDict = {
   tool_compress_video_desc: "화질 저하 없이 MP4, MOV 용량을 최대 80% 줄이기",
   tool_video_to_gif: "동영상 GIF 변환",
   tool_video_to_gif_desc: "동영상을 웹 커뮤니티/카톡용 고화질 움직이는 짤(GIF)로 변환",
+  tool_compress_image: "이미지 압축·포맷 변환",
+  tool_compress_image_desc: "JPG, PNG, WebP 사진 용량을 최대 80% 일괄 압축 및 리사이즈",
 
   // Conversions TO PDF
   tool_img_to_pdf: "JPG PDF 변환",
@@ -114,6 +116,8 @@ const koDict = {
   // Conversions FROM PDF
   tool_pdf_to_img: "PDF JPG 변환",
   tool_pdf_to_img_desc: "PDF 각 페이지를 고화질 JPG 이미지로 저장",
+  tool_extract_images: "PDF 속 사진 추출",
+  tool_extract_images_desc: "PDF 본문에 삽입된 원본 이미지·사진만 골라 일괄 추출(ZIP)",
   tool_pdf_to_word: "PDF 워드 변환",
   tool_pdf_to_word_desc: "PDF 문서를 편집 가능한 Word (.docx)로 추출",
   tool_pdf_to_ppt: "PDF POWERPOINT 변환",

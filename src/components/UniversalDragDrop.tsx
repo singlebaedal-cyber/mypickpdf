@@ -108,6 +108,7 @@ export default function UniversalDragDrop() {
     }
     if (["jpg", "jpeg", "png", "webp", "bmp", "gif"].includes(ext)) {
       return [
+        { name: lang === "ko" ? "이미지 용량 줄이기 & WebP/JPG 변환" : "Compress & Convert Image", href: "/compress-image", icon: Minimize2, color: "from-emerald-500 to-teal-600" },
         { name: lang === "ko" ? "이미지(JPG/PNG) ➔ PDF 변환" : "Image to PDF", href: "/image-to-pdf", icon: ImageIcon, color: "from-blue-500 to-indigo-600" },
         { name: lang === "ko" ? "이미지 글자 추출 & 검색 가능 PDF (OCR)" : "Image OCR & Searchable PDF", href: "/ocr-pdf", icon: FileSearch, color: "from-cyan-500 to-sky-600" },
       ];

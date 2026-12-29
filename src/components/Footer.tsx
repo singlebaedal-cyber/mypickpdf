@@ -139,6 +139,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/extract-images" className="hover:text-rose-400 transition-colors">
+                  {t("tool_extract_images")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/compress-image" className="hover:text-emerald-400 transition-colors">
+                  {t("tool_compress_image")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/rotate-pdf" className="hover:text-rose-400 transition-colors">
                   {t("tool_rotate")}
                 </Link>
