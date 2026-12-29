@@ -314,6 +314,32 @@ export const TOOLS_SEO_MAP: Record<string, ToolSeoData> = {
       "Unlock PDF",
     ],
   },
+  "compare-pdf": {
+    title: "PDF 비교 무료 - 계약서·제안서 수정본 변경점 자동 찾기 (시각·텍스트 Diff)",
+    description:
+      "두 개의 PDF 문서를 나란히 또는 겹쳐서 비교하고 수정·추가·삭제된 부분을 빨간색 하이라이트와 텍스트 Diff로 1초 만에 찾아보세요. 서버 전송 0% 보안 비교.",
+    canonical: "https://pdfpick.kr/compare-pdf",
+    keywords: [
+      "PDF 비교",
+      "PDF 두 파일 비교",
+      "계약서 PDF 수정 비교",
+      "PDF 다른점 찾기 무료",
+      "Compare PDF",
+    ],
+  },
+  "crop-pdf": {
+    title: "PDF 자르기·여백 제거 무료 - 스캔 테두리·필요한 영역만 무손실 크롭",
+    description:
+      "스캔한 PDF의 검은 테두리나 불필요한 상하좌우 여백을 실시간 미리보기로 깔끔하게 잘라내세요. 화질 저하 0% 무손실 벡터 CropBox 적용.",
+    canonical: "https://pdfpick.kr/crop-pdf",
+    keywords: [
+      "PDF 자르기",
+      "PDF 여백 제거",
+      "PDF 크롭 무료",
+      "스캔 PDF 테두리 제거",
+      "Crop PDF",
+    ],
+  },
   "html-to-pdf": {
     title: "HTML PDF 변환 무료 - 웹페이지·전자영수증·HTML 코드 A4 PDF 저장",
     description:

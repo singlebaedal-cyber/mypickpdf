@@ -129,6 +129,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/compare-pdf" className="hover:text-blue-400 transition-colors">
+                  {t("tool_compare")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/crop-pdf" className="hover:text-amber-400 transition-colors">
+                  {t("tool_crop")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/rotate-pdf" className="hover:text-rose-400 transition-colors">
                   {t("tool_rotate")}
                 </Link>

@@ -155,3 +155,60 @@ export async function organizePdfPages(
   if (onProgress) onProgress(100);
   return new Uint8Array(resultBytes);
 }
+
+/**
+ * 4. PDF 여백 자르기 / 영역 크롭 (100% 무손실 벡터 CropBox + MediaBox 적용)
+ */
+export interface CropPdfOptions {
+  topPct: number; // 0..45 (% cropped from top)
+  bottomPct: number; // 0..45 (% cropped from bottom)
+  leftPct: number; // 0..45 (% cropped from left)
+  rightPct: number; // 0..45 (% cropped from right)
+  applyTo: "all" | "current";
+  pageIndex?: number; // 0-based when applyTo === "current"
+}
+
+export async function cropPdfPages(
+  file: File,
+  options: CropPdfOptions,
+  onProgress?: (progress: number) => void
+): Promise<Uint8Array> {
+  if (onProgress) onProgress(20);
+  const { safeLoadPdfDoc } = await import("./pdf-utils");
+  const arrayBuffer = await file.arrayBuffer();
+  const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+  const pages = pdfDoc.getPages();
+
+  const clamp = (v: number) => Math.max(0, Math.min(48, v));
+  const top = clamp(options.topPct) / 100;
+  const bottom = clamp(options.bottomPct) / 100;
+  const left = clamp(options.leftPct) / 100;
+  const right = clamp(options.rightPct) / 100;
+
+  if (left + right >= 0.95 || top + bottom >= 0.95) {
+    throw new Error("자르기 영역이 너무 큽니다. 최소 5% 이상의 콘텐츠 영역을 남겨 주세요.");
+  }
+
+  for (let i = 0; i < pages.length; i++) {
+    if (options.applyTo === "current" && i !== (options.pageIndex ?? 0)) continue;
+
+    const page = pages[i];
+    const box = page.getCropBox() || page.getMediaBox();
+    const newX = box.x + box.width * left;
+    const newY = box.y + box.height * bottom;
+    const newW = Math.max(10, box.width * (1 - left - right));
+    const newH = Math.max(10, box.height * (1 - top - bottom));
+
+    page.setCropBox(newX, newY, newW, newH);
+    page.setMediaBox(newX, newY, newW, newH);
+
+    if (onProgress) {
+      onProgress(20 + Math.round(((i + 1) / pages.length) * 70));
+    }
+  }
+
+  const outBytes = await pdfDoc.save({ useObjectStreams: true });
+  if (onProgress) onProgress(100);
+  return new Uint8Array(outBytes);
+}
+

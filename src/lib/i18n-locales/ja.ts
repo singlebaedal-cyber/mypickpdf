@@ -27,6 +27,16 @@ const dict: Record<string, string> = {
   tool_page_numbers_desc: "お好みの位置にページ番号を一括追加",
   tool_watermark: "PDF 透かし追加",
   tool_watermark_desc: "機密保護のためのテキスト透かしを一括追加",
+  tool_crop_desc: "画質劣化なしでPDFの余白やスキャン枠を切り抜き",
+  tool_crop: "PDFトリミング・余白カット",
+  tool_compare_desc: "2つのPDFを視覚的・テキスト差分で瞬時に比較",
+  tool_compare: "PDF比較",
+  tool_unlock_desc: "PDFのパスワードや印刷・コピー制限をブラウザ内で即時解除",
+  tool_unlock: "PDFパスワード解除",
+  tool_protect_desc: "AES-256暗号化でPDFの閲覧・印刷・コピーをローカル保護",
+  tool_protect: "PDFパスワード保護",
+  tool_organize_desc: "サムネイルのドラッグでページの並べ替え・削除・複製・回転",
+  tool_organize: "PDFページ整理・削除",
 
   // Media & Video Tools
   nav_media_tools: "動画・メディアツール",

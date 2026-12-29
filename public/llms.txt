@@ -28,6 +28,8 @@ No files, documents, text layers, or personal metadata ever leave the user's mac
 - **Organize PDF** (https://pdfpick.kr/organize-pdf): Visually reorder, delete, duplicate, and rotate individual PDF pages with drag-and-drop thumbnails losslessly in the browser.
 - **Protect PDF** (https://pdfpick.kr/protect-pdf): Encrypt confidential PDF documents locally with AES-256 password protection and print/copy/edit permission controls.
 - **Unlock PDF** (https://pdfpick.kr/unlock-pdf): Remove PDF passwords and print/copy restrictions completely client-side with zero server upload.
+- **Compare PDF** (https://pdfpick.kr/compare-pdf): Compare two PDF revisions locally with pixel-level visual diff highlighting and line-by-line text comparison.
+- **Crop PDF** (https://pdfpick.kr/crop-pdf): Trim PDF margins and scanned dark borders losslessly via vector CropBox adjustments.
 - **Add Page Numbers** (https://pdfpick.kr/add-page-numbers): Insert customizable pagination numbers with custom position, margins, and cover exclusions.
 - **Add Watermark** (https://pdfpick.kr/add-watermark): Stamp text, tiled patterns, or transparent logo/seal image watermarks with angle, size, and opacity control.
 

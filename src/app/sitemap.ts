@@ -20,6 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/organize-pdf", priority: 0.95, changeFrequency: "weekly" as const },
     { url: "/protect-pdf", priority: 0.95, changeFrequency: "weekly" as const },
     { url: "/unlock-pdf", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/compare-pdf", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/crop-pdf", priority: 0.9, changeFrequency: "weekly" as const },
     
     // Video & Media Tools
     { url: "/compress-video", priority: 0.9, changeFrequency: "weekly" as const },

@@ -87,6 +87,10 @@ const koDict = {
   tool_protect_desc: "AES-256 암호화로 기밀 PDF 열기·인쇄·복사 잠금",
   tool_unlock: "PDF 비밀번호 해제",
   tool_unlock_desc: "비밀번호 및 인쇄·복사 제한이 걸린 PDF 즉시 해제",
+  tool_compare: "PDF 문서 비교",
+  tool_compare_desc: "두 PDF의 수정된 영역을 픽셀·텍스트 Diff로 한눈에 대조",
+  tool_crop: "PDF 여백 자르기",
+  tool_crop_desc: "스캔 검은 테두리와 불필요한 여백을 무손실 벡터로 크롭",
 
   // Media & Video Tools
   nav_media_tools: "동영상 & 미디어 도구",

@@ -22,6 +22,8 @@ import {
   Shield,
   LayoutGrid,
   Unlock,
+  GitCompareArrows,
+  Crop,
   Video,
   FileVideo,
   BookOpen,
@@ -58,6 +60,8 @@ export default function HomePage() {
     { title: t("tool_organize"), desc: t("tool_organize_desc"), href: "/organize-pdf", icon: LayoutGrid, color: "from-indigo-500 to-violet-600", badge: "NEW" },
     { title: t("tool_protect"), desc: t("tool_protect_desc"), href: "/protect-pdf", icon: Lock, color: "from-slate-700 to-rose-700", badge: "AES-256" },
     { title: t("tool_unlock"), desc: t("tool_unlock_desc"), href: "/unlock-pdf", icon: Unlock, color: "from-emerald-600 to-teal-600", badge: "UNLOCK" },
+    { title: t("tool_compare"), desc: t("tool_compare_desc"), href: "/compare-pdf", icon: GitCompareArrows, color: "from-blue-600 to-rose-600", badge: "DIFF" },
+    { title: t("tool_crop"), desc: t("tool_crop_desc"), href: "/crop-pdf", icon: Crop, color: "from-amber-500 to-rose-600", badge: "CROP" },
     { title: t("tool_rotate"), desc: t("tool_rotate_desc"), href: "/rotate-pdf", icon: RotateCw, color: "from-purple-500 to-violet-600", badge: "FAST" },
     { title: t("tool_ocr"), desc: t("tool_ocr_desc"), href: "/ocr-pdf", icon: FileSearch, color: "from-cyan-500 to-sky-600", badge: "OCR" },
   ];

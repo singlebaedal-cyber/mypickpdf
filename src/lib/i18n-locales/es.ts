@@ -27,6 +27,16 @@ const dict: Record<string, string> = {
   tool_page_numbers_desc: "Añade números de página a documentos PDF fácilmente",
   tool_watermark: "Marca de Agua PDF",
   tool_watermark_desc: "Inserta marcas de agua de texto para proteger documentos",
+  tool_crop_desc: "Recorta márgenes y bordes de escaneo sin pérdida de calidad",
+  tool_crop: "Recortar PDF",
+  tool_compare_desc: "Compara dos PDF visualmente y detecta cambios de texto",
+  tool_compare: "Comparar PDF",
+  tool_unlock_desc: "Elimina contraseñas y restricciones de impresión o copia",
+  tool_unlock: "Desbloquear PDF",
+  tool_protect_desc: "Cifra archivos PDF localmente con contraseña AES-256",
+  tool_protect: "Proteger PDF",
+  tool_organize_desc: "Reordena, elimina, duplica y rota páginas PDF visualmente",
+  tool_organize: "Organizar PDF",
 
   // Media & Video Tools
   nav_media_tools: "Herramientas de Video y Medios",

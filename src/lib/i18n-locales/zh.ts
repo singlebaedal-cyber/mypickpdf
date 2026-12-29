@@ -27,6 +27,16 @@ const dict: Record<string, string> = {
   tool_page_numbers_desc: "在页面指定位置批量添加页码",
   tool_watermark: "PDF 添加水印",
   tool_watermark_desc: "批量添加防盗防篡改文字水印",
+  tool_crop_desc: "无损裁剪 PDF 页面边距和扫描黑边",
+  tool_crop: "PDF 裁剪去白边",
+  tool_compare_desc: "可视化高亮对比两份 PDF 的图像与文本差异",
+  tool_compare: "PDF 文档对比",
+  tool_unlock_desc: "在浏览器本地快速移除 PDF 密码与打印复制限制",
+  tool_unlock: "PDF 解密解锁",
+  tool_protect_desc: "本地 AES-256 加密保护 PDF 密码及打印复制权限",
+  tool_protect: "PDF 加密保护",
+  tool_organize_desc: "拖拽缩略图自由排序、删除、复制和旋转 PDF 页面",
+  tool_organize: "整理与删除 PDF 页面",
 
   // Media & Video Tools
   nav_media_tools: "视频与媒体工具",
