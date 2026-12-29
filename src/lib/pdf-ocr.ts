@@ -12,6 +12,7 @@ export interface PdfOcrOptions {
   mode: OcrMode;
   language: OcrLanguage;
   pageIndices?: number[]; // 0-based page indices; if omitted, process all pages
+  generateSearchablePdf?: boolean; // Build searchable PDF with invisible OCR text layer
 }
 
 export interface PdfOcrPageResult {
@@ -28,6 +29,7 @@ export interface PdfOcrResult {
   ocrPageCount: number;
   textLayerPageCount: number;
   avgConfidence?: number;
+  searchablePdfBytes?: Uint8Array;
 }
 
 export interface PdfOcrProgress {
@@ -185,6 +187,17 @@ async function renderPageForOcr(page: any): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
+function toPdfUint8Array(raw: unknown): Uint8Array | undefined {
+  if (!raw) return undefined;
+  if (raw instanceof Uint8Array) return raw.byteLength > 0 ? raw : undefined;
+  if (ArrayBuffer.isView(raw)) {
+    return raw.byteLength > 0 ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength) : undefined;
+  }
+  if (raw instanceof ArrayBuffer) return raw.byteLength > 0 ? new Uint8Array(raw) : undefined;
+  if (Array.isArray(raw) && raw.length > 0) return new Uint8Array(raw);
+  return undefined;
+}
+
 function cleanOcrText(raw: string): string {
   return (raw || "")
     .replace(/\r\n/g, "\n")
@@ -203,7 +216,7 @@ export async function runPdfOcr(
   options: PdfOcrOptions,
   onProgress?: (progress: PdfOcrProgress) => void
 ): Promise<PdfOcrResult> {
-  const { mode, language, pageIndices } = options;
+  const { mode, language, pageIndices, generateSearchablePdf = true } = options;
 
   // Direct image upload support (JPG / PNG / WebP)
   if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)) {
@@ -221,9 +234,14 @@ export async function runPdfOcr(
     });
     try {
       await worker.setParameters({ user_defined_dpi: "300", preserve_interword_spaces: "1" });
-      const { data } = await worker.recognize(file);
+      const { data } = await worker.recognize(
+        file,
+        { pdfTitle: file.name.replace(/\.[^/.]+$/, "") },
+        { text: true, pdf: generateSearchablePdf }
+      );
       const cleaned = cleanOcrText(data.text);
       const conf = Math.round(data.confidence || 0);
+      const searchablePdfBytes = generateSearchablePdf ? toPdfUint8Array(data.pdf) : undefined;
       if (onProgress) onProgress({ percent: 100, message: "이미지 OCR 인식 완료!" });
       return {
         fullText: `--- [이미지 OCR | 신뢰도 ${conf}%] ---\n${cleaned}`,
@@ -232,6 +250,7 @@ export async function runPdfOcr(
         ocrPageCount: 1,
         textLayerPageCount: 0,
         avgConfidence: conf,
+        searchablePdfBytes,
       };
     } finally {
       await worker.terminate();
@@ -323,6 +342,7 @@ export async function runPdfOcr(
     }
 
     const pageResults: PdfOcrPageResult[] = [];
+    const searchablePagePdfChunks: ({ kind: "original"; pageIndex: number } | { kind: "ocr-pdf"; bytes: Uint8Array })[] = [];
     let ocrDoneCount = 0;
     const confidences: number[] = [];
 
@@ -333,11 +353,14 @@ export async function runPdfOcr(
           text: plan.nativeText,
           method: "text-layer",
         });
+        if (generateSearchablePdf) {
+          searchablePagePdfChunks.push({ kind: "original", pageIndex: plan.pageNum - 1 });
+        }
         continue;
       }
 
       if (onProgress) {
-        const pct = Math.round(32 + (ocrDoneCount / Math.max(1, pagesNeedingOcr.length)) * 64);
+        const pct = Math.round(32 + (ocrDoneCount / Math.max(1, pagesNeedingOcr.length)) * 60);
         onProgress({
           percent: pct,
           message: `스캔/이미지 OCR 글자 인식 중 (${plan.pageNum}페이지 • ${ocrDoneCount + 1}/${pagesNeedingOcr.length})...`,
@@ -345,11 +368,24 @@ export async function runPdfOcr(
       }
 
       const canvas = await renderPageForOcr(plan.pageObj);
-      const { data } = await worker.recognize(canvas);
+      const { data } = await worker.recognize(
+        canvas,
+        { pdfTitle: `${file.name.replace(/\.[^/.]+$/, "")}_p${plan.pageNum}` },
+        { text: true, pdf: generateSearchablePdf }
+      );
       const ocrText = cleanOcrText(data.text);
       const conf = Math.round(data.confidence || 0);
       confidences.push(conf);
       ocrDoneCount++;
+
+      if (generateSearchablePdf) {
+        const pdfChunk = toPdfUint8Array(data.pdf);
+        if (pdfChunk) {
+          searchablePagePdfChunks.push({ kind: "ocr-pdf", bytes: pdfChunk });
+        } else {
+          searchablePagePdfChunks.push({ kind: "original", pageIndex: plan.pageNum - 1 });
+        }
+      }
 
       if (mode === "smart" && plan.nativeText.length >= 80 && ocrText.length > 0) {
         pageResults.push({
@@ -365,6 +401,36 @@ export async function runPdfOcr(
           method: "ocr",
           confidence: conf,
         });
+      }
+    }
+
+    // Assemble Searchable PDF (combining native vector pages + Tesseract searchable OCR pages)
+    let searchablePdfBytes: Uint8Array | undefined = undefined;
+    if (generateSearchablePdf && searchablePagePdfChunks.length > 0 && pagesNeedingOcr.length > 0) {
+      try {
+        if (onProgress) onProgress({ percent: 94, message: "검색 가능한 PDF(투명 텍스트 레이어) 결합 중..." });
+        const { PDFDocument } = await import("pdf-lib");
+        const { safeLoadPdfDoc } = await import("./pdf-utils");
+        const outPdf = await PDFDocument.create();
+        let origPdfDoc: any = null;
+
+        for (const chunk of searchablePagePdfChunks) {
+          if (chunk.kind === "ocr-pdf") {
+            const singleDoc = await PDFDocument.load(chunk.bytes, { ignoreEncryption: true });
+            const copied = await outPdf.copyPages(singleDoc, singleDoc.getPageIndices());
+            copied.forEach((p) => outPdf.addPage(p));
+          } else {
+            if (!origPdfDoc) {
+              origPdfDoc = await safeLoadPdfDoc(arrayBuffer);
+            }
+            const [copied] = await outPdf.copyPages(origPdfDoc, [chunk.pageIndex]);
+            outPdf.addPage(copied);
+          }
+        }
+        outPdf.setProducer("pdfpick.kr Searchable OCR Engine (Tesseract.js v7)");
+        searchablePdfBytes = await outPdf.save({ useObjectStreams: true });
+      } catch (mergeErr) {
+        console.warn("Searchable PDF merge skipped:", mergeErr);
       }
     }
 
@@ -385,7 +451,7 @@ export async function runPdfOcr(
         ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length)
         : undefined;
 
-    if (onProgress) onProgress({ percent: 100, message: "텍스트 추출 및 OCR 완료!" });
+    if (onProgress) onProgress({ percent: 100, message: "텍스트 추출 및 검색 가능한 PDF OCR 완료!" });
 
     return {
       fullText: fullText.trim(),
@@ -394,6 +460,7 @@ export async function runPdfOcr(
       ocrPageCount: pageResults.filter((p) => p.method === "ocr" || p.method === "hybrid").length,
       textLayerPageCount: pageResults.filter((p) => p.method === "text-layer").length,
       avgConfidence,
+      searchablePdfBytes,
     };
   } finally {
     if (worker) {

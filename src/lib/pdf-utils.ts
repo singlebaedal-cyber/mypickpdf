@@ -133,7 +133,7 @@ export async function mergePDFs(files: File[], onProgress?: (progress: number) =
 }
 
 /**
- * 2. PDF 회전 (Rotate PDF)
+ * 2. PDF 회전 (Rotate PDF) - 전체 회전 및 개별 페이지 회전 모두 지원
  */
 export async function rotatePDF(file: File, angleDegrees: number): Promise<Uint8Array> {
   const { degrees } = await import("pdf-lib");
@@ -143,12 +143,75 @@ export async function rotatePDF(file: File, angleDegrees: number): Promise<Uint8
 
   pages.forEach((page) => {
     const currentRotation = page.getRotation().angle;
-    // 음수 각도(-90 등) 및 360도 초과 각도 완전 정규화
     const normalizedAngle = (((currentRotation + angleDegrees) % 360) + 360) % 360;
     page.setRotation(degrees(normalizedAngle));
   });
 
   return await pdfDoc.save({ useObjectStreams: true });
+}
+
+export async function rotatePDFPerPage(
+  file: File,
+  rotationsByPageIndex: Record<number, number>
+): Promise<Uint8Array> {
+  const { degrees } = await import("pdf-lib");
+  const arrayBuffer = await file.arrayBuffer();
+  const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+  const pages = pdfDoc.getPages();
+
+  pages.forEach((page, idx) => {
+    const delta = rotationsByPageIndex[idx] || 0;
+    if (delta !== 0) {
+      const currentRotation = page.getRotation().angle;
+      const normalizedAngle = (((currentRotation + delta) % 360) + 360) % 360;
+      page.setRotation(degrees(normalizedAngle));
+    }
+  });
+
+  return await pdfDoc.save({ useObjectStreams: true });
+}
+
+/**
+ * PDF 각 페이지 썸네일 렌더링 헬퍼 (분할/회전/병합 미리보기용)
+ */
+export async function renderPdfThumbnails(
+  file: File,
+  options: { maxWidth?: number; maxPages?: number } = {}
+): Promise<{ pageNumber: number; dataUrl: string; width: number; height: number }[]> {
+  const maxWidth = options.maxWidth || 220;
+  const maxPages = options.maxPages || 60;
+
+  const pdfjsLib = await import("pdfjs-dist");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const limit = Math.min(pdf.numPages, maxPages);
+  const thumbs: { pageNumber: number; dataUrl: string; width: number; height: number }[] = [];
+
+  for (let i = 1; i <= limit; i++) {
+    const page = await pdf.getPage(i);
+    const baseVp = page.getViewport({ scale: 1.0 });
+    const scale = Math.min(1.0, maxWidth / Math.max(1, baseVp.width));
+    const vp = page.getViewport({ scale });
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      thumbs.push({
+        pageNumber: i,
+        dataUrl: canvas.toDataURL("image/jpeg", 0.72),
+        width: canvas.width,
+        height: canvas.height,
+      });
+    }
+  }
+  return thumbs;
 }
 
 /**
@@ -190,6 +253,66 @@ export async function extractPDFPages(file: File, pageIndices: number[]): Promis
   return await newPdf.save({ useObjectStreams: true });
 }
 
+/**
+ * 3-B. PDF 개별 파일 분할 (ZIP 압축)
+ * - mode "individual": 지정/전체 페이지를 1페이지씩 개별 PDF로 분리
+ * - mode "fixed": N페이지씩 묶어서 개별 PDF로 분리 (예: 2장씩 계약서 분할)
+ */
+export async function splitPDFToZip(
+  file: File,
+  options: {
+    mode: "individual" | "fixed";
+    pageIndices?: number[];
+    chunkSize?: number;
+  },
+  onProgress?: (progress: number) => void
+): Promise<{ blob: Blob; fileCount: number }> {
+  const { PDFDocument } = await import("pdf-lib");
+  const { default: JSZip } = await import("jszip");
+
+  const arrayBuffer = await file.arrayBuffer();
+  const sourcePdf = await safeLoadPdfDoc(arrayBuffer);
+  const totalPages = sourcePdf.getPageCount();
+  const targetIndices =
+    options.pageIndices && options.pageIndices.length > 0
+      ? options.pageIndices.filter((i) => i >= 0 && i < totalPages)
+      : Array.from({ length: totalPages }, (_, i) => i);
+
+  const zip = new JSZip();
+  const baseName = file.name.replace(/\.[^/.]+$/, "");
+  const chunkSize = options.mode === "fixed" ? Math.max(1, options.chunkSize || 2) : 1;
+
+  const groups: number[][] = [];
+  for (let i = 0; i < targetIndices.length; i += chunkSize) {
+    groups.push(targetIndices.slice(i, i + chunkSize));
+  }
+
+  for (let g = 0; g < groups.length; g++) {
+    const grp = groups[g];
+    const partPdf = await PDFDocument.create();
+    const copied = await partPdf.copyPages(sourcePdf, grp);
+    copied.forEach((p) => partPdf.addPage(p));
+    const bytes = await partPdf.save({ useObjectStreams: true });
+
+    const firstNum = grp[0] + 1;
+    const lastNum = grp[grp.length - 1] + 1;
+    const label =
+      firstNum === lastNum
+        ? `page_${String(firstNum).padStart(2, "0")}`
+        : `pages_${String(firstNum).padStart(2, "0")}-${String(lastNum).padStart(2, "0")}`;
+
+    zip.file(`${baseName}_${label}.pdf`, bytes);
+
+    if (onProgress) {
+      onProgress(Math.round(((g + 1) / groups.length) * 90));
+    }
+  }
+
+  const blob = await zip.generateAsync({ type: "blob" });
+  if (onProgress) onProgress(100);
+  return { blob, fileCount: groups.length };
+}
+
 export async function getPDFPageCount(file: File): Promise<number> {
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
@@ -198,44 +321,81 @@ export async function getPDFPageCount(file: File): Promise<number> {
 
 /**
  * 4. 이미지 ➔ PDF 변환 (JPG/PNG/WebP to PDF)
+ * - orientation: "auto"(이미지 비율 자동 맞춤) | "portrait"(세로) | "landscape"(가로)
+ * - pageSize: "a4"(표준 A4) | "fit"(이미지 원본 크기 맞춤)
+ * - marginMm: 0 | 10 | 20
  */
 export async function imagesToPDF(
   imageFiles: File[],
-  options: { orientation?: "portrait" | "landscape"; fitPage?: boolean } = {},
+  options: {
+    orientation?: "auto" | "portrait" | "landscape";
+    pageSize?: "a4" | "fit";
+    marginMm?: number;
+    fitPage?: boolean;
+  } = {},
   onProgress?: (progress: number) => void
 ): Promise<Uint8Array> {
   const { jsPDF } = await import("jspdf");
-  const orientation = options.orientation || "portrait";
-  const doc = new jsPDF({
-    orientation: orientation === "landscape" ? "l" : "p",
-    unit: "mm",
-    format: "a4",
-  });
+  const requestedOrientation = options.orientation || "auto";
+  const pageSize = options.pageSize || "a4";
+  const marginMm = pageSize === "fit" ? 0 : (options.marginMm ?? 0);
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
+  let doc: any = null;
   const total = imageFiles.length;
 
   for (let i = 0; i < total; i++) {
-    if (i > 0) {
-      doc.addPage("a4", orientation === "landscape" ? "l" : "p");
-    }
-
     const file = imageFiles[i];
     const rawDataUrl = await fileToDataURL(file);
     const { dataUrl, imgFormat, width, height } = await normalizeImageForJsPdf(rawDataUrl, file.type);
 
-    const ratio = Math.min(pageWidth / width, pageHeight / height);
-    const renderWidth = width * ratio;
-    const renderHeight = height * ratio;
-    const x = (pageWidth - renderWidth) / 2;
-    const y = (pageHeight - renderHeight) / 2;
+    const imgIsLandscape = width > height;
+    const pageOrient: "l" | "p" =
+      requestedOrientation === "auto"
+        ? imgIsLandscape
+          ? "l"
+          : "p"
+        : requestedOrientation === "landscape"
+          ? "l"
+          : "p";
 
-    doc.addImage(dataUrl, imgFormat, x, y, renderWidth, renderHeight);
+    if (pageSize === "fit") {
+      // Convert pixels to mm at 96 DPI (clamped nicely so huge photos stay reasonable print sizes)
+      const mmW = Math.max(40, Math.min(420, (width * 25.4) / 96));
+      const mmH = (mmW * height) / Math.max(1, width);
+      const fmt: [number, number] = [mmW, mmH];
+      if (!doc) {
+        doc = new jsPDF({ orientation: mmW >= mmH ? "l" : "p", unit: "mm", format: fmt });
+      } else {
+        doc.addPage(fmt, mmW >= mmH ? "l" : "p");
+      }
+      doc.addImage(dataUrl, imgFormat, 0, 0, mmW, mmH);
+    } else {
+      if (!doc) {
+        doc = new jsPDF({ orientation: pageOrient, unit: "mm", format: "a4" });
+      } else {
+        doc.addPage("a4", pageOrient);
+      }
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const availW = Math.max(10, pageWidth - marginMm * 2);
+      const availH = Math.max(10, pageHeight - marginMm * 2);
+
+      const ratio = Math.min(availW / width, availH / height);
+      const renderWidth = width * ratio;
+      const renderHeight = height * ratio;
+      const x = marginMm + (availW - renderWidth) / 2;
+      const y = marginMm + (availH - renderHeight) / 2;
+
+      doc.addImage(dataUrl, imgFormat, x, y, renderWidth, renderHeight);
+    }
 
     if (onProgress) {
       onProgress(Math.round(((i + 1) / total) * 100));
     }
+  }
+
+  if (!doc) {
+    doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
   }
 
   const pdfOutput = doc.output("arraybuffer");
@@ -937,11 +1097,20 @@ export async function pdfToPowerpointPptx(
 }
 
 /**
- * 14. PDF ➔ PDF/A 변환 (ISO 19005-1 규격 장기 보관 표준)
- * - 표준 XMP Metadata Stream (pdfaid:part=1, pdfaid:conformance=B) 주입 및 Catalog 연결
+ * 14. PDF ➔ PDF/A 변환 (ISO 19005-1 / ISO 19005-2 규격 장기 보관 표준)
+ * - PDF/A-2b (권장: 최신 투명도/압축 호환) 및 PDF/A-1b (공공기관 클래식) 지원
+ * - 표준 XMP Metadata Stream + GTS_PDFA1 sRGB OutputIntent 주입
  */
-export async function pdfToPdfA(file: File, onProgress?: (p: number) => void): Promise<Uint8Array> {
-  const { PDFName } = await import("pdf-lib");
+export async function pdfToPdfA(
+  file: File,
+  onProgress?: (p: number) => void,
+  options: { conformance?: "1b" | "2b" } = {}
+): Promise<Uint8Array> {
+  const { PDFName, PDFString } = await import("pdf-lib");
+  const conformance = options.conformance || "2b";
+  const partNum = conformance === "1b" ? "1" : "2";
+  const standardLabel = conformance === "1b" ? "PDF/A-1b (ISO 19005-1)" : "PDF/A-2b (ISO 19005-2)";
+
   if (onProgress) onProgress(25);
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
@@ -952,19 +1121,19 @@ export async function pdfToPdfA(file: File, onProgress?: (p: number) => void): P
   const xmlEsc = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-  pdfDoc.setTitle(`${cleanTitle} (PDF/A-1b)`);
-  pdfDoc.setProducer("pdfpick - ISO 19005-1 Archival Engine");
+  pdfDoc.setTitle(`${cleanTitle} (${conformance === "1b" ? "PDF/A-1b" : "PDF/A-2b"})`);
+  pdfDoc.setProducer(`pdfpick - ${standardLabel} Archival Engine`);
   pdfDoc.setCreator("pdfpick.kr");
   pdfDoc.setCreationDate(new Date());
   pdfDoc.setModificationDate(new Date());
 
-  // Inject ISO 19005-1 (PDF/A-1b) XMP Metadata Packet into PDF Catalog
+  // 1. Inject ISO 19005 XMP Metadata Packet into PDF Catalog
   const xmpXml = [
     `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>`,
     `<x:xmpmeta xmlns:x="adobe:ns:meta/">`,
     `  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`,
     `    <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">`,
-    `      <pdfaid:part>1</pdfaid:part>`,
+    `      <pdfaid:part>${partNum}</pdfaid:part>`,
     `      <pdfaid:conformance>B</pdfaid:conformance>`,
     `    </rdf:Description>`,
     `    <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">`,
@@ -972,12 +1141,12 @@ export async function pdfToPdfA(file: File, onProgress?: (p: number) => void): P
     `      <dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xmlEsc(cleanTitle)}</rdf:li></rdf:Alt></dc:title>`,
     `    </rdf:Description>`,
     `    <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">`,
-    `      <xmp:CreatorTool>pdfpick.kr ISO 19005-1</xmp:CreatorTool>`,
+    `      <xmp:CreatorTool>pdfpick.kr ${standardLabel}</xmp:CreatorTool>`,
     `      <xmp:CreateDate>${nowIso}</xmp:CreateDate>`,
     `      <xmp:ModifyDate>${nowIso}</xmp:ModifyDate>`,
     `    </rdf:Description>`,
     `    <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">`,
-    `      <pdf:Producer>pdfpick - ISO 19005-1 Archival Engine</pdf:Producer>`,
+    `      <pdf:Producer>pdfpick - ${standardLabel} Archival Engine</pdf:Producer>`,
     `    </rdf:Description>`,
     `  </rdf:RDF>`,
     `</x:xmpmeta>`,
@@ -993,9 +1162,26 @@ export async function pdfToPdfA(file: File, onProgress?: (p: number) => void): P
   const metadataRef = pdfDoc.context.register(metadataStream);
   pdfDoc.catalog.set(PDFName.of("Metadata"), metadataRef);
 
+  // 2. Inject GTS_PDFA1 sRGB OutputIntent dictionary if not already present
+  try {
+    if (!pdfDoc.catalog.has(PDFName.of("OutputIntents"))) {
+      const outputIntent = pdfDoc.context.obj({
+        Type: PDFName.of("OutputIntent"),
+        S: PDFName.of("GTS_PDFA1"),
+        OutputConditionIdentifier: PDFString.of("sRGB IEC61966-2.1"),
+        RegistryName: PDFString.of("http://www.color.org"),
+        Info: PDFString.of("sRGB IEC61966-2.1"),
+      });
+      const intentRef = pdfDoc.context.register(outputIntent);
+      pdfDoc.catalog.set(PDFName.of("OutputIntents"), pdfDoc.context.obj([intentRef]));
+    }
+  } catch {
+    // Non-fatal
+  }
+
   if (onProgress) onProgress(95);
-  // PDF/A-1b requires uncompressed xref (useObjectStreams: false for strict 1.4/1b compatibility)
-  const saved = await pdfDoc.save({ useObjectStreams: false });
+  // PDF/A-1b requires uncompressed xref; PDF/A-2b supports object streams cleanly
+  const saved = await pdfDoc.save({ useObjectStreams: conformance === "2b" });
   if (onProgress) onProgress(100);
   return saved;
 }
@@ -1267,9 +1453,15 @@ export async function addPageNumbersToPDF(
 
 /**
  * 14. PDF 워터마크 추가 (Add Watermark)
+ * - 텍스트 & 이미지(로고/도장) 워터마크 지원
+ * - 배치 방식: 중앙 1개(center) / 전체 바둑판 반복(tile) / 네 모서리 위치 지원
  */
 export interface WatermarkOptions {
+  watermarkType?: "text" | "image";
   text: string;
+  imageDataUrl?: string;
+  imageScale?: number; // 0.15 ~ 0.6 ratio of page width
+  layout?: "center" | "tile" | "bottom-right" | "bottom-left" | "top-right" | "top-left";
   opacity?: number;
   fontSize?: number;
   rotation?: number;
@@ -1291,9 +1483,8 @@ function renderWatermarkToPng(
     throw new Error('Failed to get 2D canvas context');
   }
 
-  // System font stack with top-tier Korean/multilingual font support
   const fontStack = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", "Noto Sans KR", Roboto, sans-serif';
-  const scale = 2; // 2x Retina scale for crisp sharpness
+  const scale = 2;
 
   ctx.font = `900 ${fontSize * scale}px ${fontStack}`;
   const metrics = ctx.measureText(text);
@@ -1305,13 +1496,11 @@ function renderWatermarkToPng(
   canvas.width = textWidth + padX * 2;
   canvas.height = textHeight + padY * 2;
 
-  // Re-apply font after resizing canvas
   ctx.font = `900 ${fontSize * scale}px ${fontStack}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Map color
-  let fillStyle = 'rgba(75, 85, 99, 1)'; // gray
+  let fillStyle = 'rgba(75, 85, 99, 1)';
   if (color === 'red') fillStyle = 'rgba(220, 38, 38, 1)';
   else if (color === 'blue') fillStyle = 'rgba(37, 99, 235, 1)';
   else if (color === 'black') fillStyle = 'rgba(17, 24, 39, 1)';
@@ -1335,6 +1524,32 @@ function renderWatermarkToPng(
   };
 }
 
+async function normalizeImageWatermarkToPng(
+  dataUrl: string
+): Promise<{ pngBytes: Uint8Array; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const maxDim = 900;
+      const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || 200) * ratio));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || 200) * ratio));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas unavailable"));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const outUrl = canvas.toDataURL("image/png");
+      const base64 = outUrl.split(",")[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      resolve({ pngBytes: bytes, width: canvas.width, height: canvas.height });
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
 export async function addWatermarkToPDF(
   file: File,
   options: WatermarkOptions,
@@ -1342,55 +1557,96 @@ export async function addWatermarkToPDF(
 ): Promise<Uint8Array> {
   const { degrees } = await import("pdf-lib");
   const {
+    watermarkType = "text",
     text,
+    imageDataUrl,
+    imageScale = 0.28,
+    layout = "center",
     opacity = 0.25,
     fontSize = 48,
     rotation = 45,
-    color = 'gray',
+    color = "gray",
   } = options;
 
   const arrayBuffer = await file.arrayBuffer();
   const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
-  
+
   const pages = pdfDoc.getPages();
   const totalPages = pages.length;
 
-  // 다양한 용지 크기에 맞춘 워터마크 비례 폰트 크기 계산
   const firstPage = pages[0];
   const { width: fWidth, height: fHeight } = firstPage.getSize();
   const maxDim = Math.max(fWidth, fHeight);
   const scaleFactor = Math.max(0.85, Math.min(2.8, maxDim / 842));
-  const effectiveFontSize = Math.round(fontSize * scaleFactor);
 
-  // Render watermark text to transparent PNG via 2D Canvas (supports Korean, English, symbols)
-  const { pngBytes, width: wmWidth, height: wmHeight } = renderWatermarkToPng(text, effectiveFontSize, color);
-  const watermarkImage = await pdfDoc.embedPng(pngBytes);
+  let watermarkImage: any;
+  let wmWidth: number;
+  let wmHeight: number;
+
+  if (watermarkType === "image" && imageDataUrl) {
+    const norm = await normalizeImageWatermarkToPng(imageDataUrl);
+    watermarkImage = await pdfDoc.embedPng(norm.pngBytes);
+    const targetW = fWidth * Math.max(0.1, Math.min(0.7, imageScale));
+    wmWidth = targetW;
+    wmHeight = targetW * (norm.height / Math.max(1, norm.width));
+  } else {
+    const effectiveFontSize = Math.round((layout === "tile" ? fontSize * 0.72 : fontSize) * scaleFactor);
+    const rendered = renderWatermarkToPng(text, effectiveFontSize, color);
+    watermarkImage = await pdfDoc.embedPng(rendered.pngBytes);
+    wmWidth = rendered.width;
+    wmHeight = rendered.height;
+  }
 
   const rad = (rotation * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
-
-  // Center vector calculation for rotation around bottom-left origin
   const cx = wmWidth / 2;
   const cy = wmHeight / 2;
   const rx = cx * cos - cy * sin;
   const ry = cx * sin + cy * cos;
 
-  for (let i = 0; i < totalPages; i++) {
-    const page = pages[i];
-    const { width: pageWidth, height: pageHeight } = page.getSize();
-
-    const x = (pageWidth / 2) - rx;
-    const y = (pageHeight / 2) - ry;
-
+  const drawCenteredAt = (page: any, targetCx: number, targetCy: number) => {
     page.drawImage(watermarkImage, {
-      x,
-      y,
+      x: targetCx - rx,
+      y: targetCy - ry,
       width: wmWidth,
       height: wmHeight,
       rotate: degrees(rotation),
       opacity,
     });
+  };
+
+  for (let i = 0; i < totalPages; i++) {
+    const page = pages[i];
+    const { width: pageWidth, height: pageHeight } = page.getSize();
+
+    if (layout === "tile") {
+      // 3x3 staggered security tile pattern across entire page
+      const cols = 3;
+      const rows = 3;
+      const stepX = pageWidth / cols;
+      const stepY = pageHeight / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const offsetX = r % 2 === 1 ? stepX * 0.25 : 0;
+          drawCenteredAt(page, stepX * (c + 0.5) + offsetX - stepX * 0.12, stepY * (r + 0.5));
+        }
+      }
+    } else if (layout === "bottom-right") {
+      const m = 36 * scaleFactor;
+      drawCenteredAt(page, pageWidth - m - wmWidth / 2, m + wmHeight / 2);
+    } else if (layout === "bottom-left") {
+      const m = 36 * scaleFactor;
+      drawCenteredAt(page, m + wmWidth / 2, m + wmHeight / 2);
+    } else if (layout === "top-right") {
+      const m = 36 * scaleFactor;
+      drawCenteredAt(page, pageWidth - m - wmWidth / 2, pageHeight - m - wmHeight / 2);
+    } else if (layout === "top-left") {
+      const m = 36 * scaleFactor;
+      drawCenteredAt(page, m + wmWidth / 2, pageHeight - m - wmHeight / 2);
+    } else {
+      drawCenteredAt(page, pageWidth / 2, pageHeight / 2);
+    }
 
     if (onProgress) {
       onProgress(Math.round(((i + 1) / totalPages) * 100));

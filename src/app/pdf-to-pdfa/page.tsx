@@ -13,6 +13,7 @@ import { Archive, Download, CheckCircle, RefreshCw, ShieldCheck } from "lucide-r
 
 export default function PdfToPdfaPage() {
   const [file, setFile] = useState<File | null>(null);
+  const [conformance, setConformance] = useState<"2b" | "1b">("2b");
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [pdfaBlob, setPdfaBlob] = useState<Uint8Array | null>(null);
@@ -32,11 +33,11 @@ export default function PdfToPdfaPage() {
       setIsProcessing(true);
       setProgress(20);
 
-      const result = await pdfToPdfA(file, (p) => setProgress(p));
+      const result = await pdfToPdfA(file, (p) => setProgress(p), { conformance });
       setPdfaBlob(result);
       setIsProcessing(false);
 
-      downloadBlob(result, `${file.name.replace(/\.[^/.]+$/, "")}_PDFA.pdf`);
+      downloadBlob(result, `${file.name.replace(/\.[^/.]+$/, "")}_PDFA_${conformance}.pdf`);
     } catch (err) {
       console.error(err);
       alert("PDF/A 변환 중 오류가 발생했습니다.");
@@ -118,6 +119,37 @@ export default function PdfToPdfaPage() {
               </button>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => setConformance("2b")}
+                className={`p-3.5 rounded-xl text-left border transition-all ${
+                  conformance === "2b"
+                    ? "bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200"
+                    : "bg-white border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-xs text-slate-900">PDF/A-2b (ISO 19005-2 • 권장)</div>
+                <p className="text-[11px] text-slate-600 mt-1">
+                  최신 문서·투명도·sRGB 색상 프로파일 완벽 호환. 대부분의 공공기관·기업 장기 보관에 추천합니다.
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConformance("1b")}
+                className={`p-3.5 rounded-xl text-left border transition-all ${
+                  conformance === "1b"
+                    ? "bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200"
+                    : "bg-white border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="font-extrabold text-xs text-slate-900">PDF/A-1b (ISO 19005-1 • 클래식)</div>
+                <p className="text-[11px] text-slate-600 mt-1">
+                  구형 전자문서 시스템·법원·행정기관이 PDF/A-1b 규격을 명시적으로 요구할 때 선택하세요.
+                </p>
+              </button>
+            </div>
+
             <div className="flex justify-end">
               <button
                 onClick={handleConvert}
@@ -145,7 +177,7 @@ export default function PdfToPdfaPage() {
                     </div>
                   </div>
                   <button
-                    onClick={() => downloadBlob(pdfaBlob, `${file.name.replace(/\.[^/.]+$/, "")}_PDFA.pdf`)}
+                    onClick={() => downloadBlob(pdfaBlob, `${file.name.replace(/\.[^/.]+$/, "")}_PDFA_${conformance}.pdf`)}
                     className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 shrink-0 hover:scale-105 transition-all"
                   >
                     <Download className="w-4 h-4" />

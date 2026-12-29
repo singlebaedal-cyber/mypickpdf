@@ -20,30 +20,32 @@ export interface TranslationMeta {
  */
 export async function extractPdfPages(
   file: File,
-  onProgress?: (progress: number, message: string) => void
-): Promise<{ pageNumber: number; text: string }[]> {
+  onProgress?: (progress: number, message: string) => void,
+  options?: { enableOcrFallback?: boolean; ocrLanguage?: "kor+eng" | "eng" | "jpn+eng" | "chi_sim+eng" }
+): Promise<{ pageNumber: number; text: string; usedOcr?: boolean }[]> {
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const numPages = pdf.numPages;
-  const extractedPages: { pageNumber: number; text: string }[] = [];
+  const extractedPages: { pageNumber: number; text: string; usedOcr?: boolean }[] = [];
+  const emptyPageIndices: number[] = [];
 
   for (let i = 1; i <= numPages; i++) {
     if (onProgress) {
       onProgress(
-        Math.round((i / numPages) * 30),
+        Math.round((i / numPages) * 25),
         `PDF 텍스트 추출 중 (${i} / ${numPages} 페이지)...`
       );
     }
 
     const page = await pdf.getPage(i);
     const textContent = await page.getTextContent();
-    
-    // Y축 좌표 기반으로 같은 줄과 새 문단을 감지하여 텍스트 복원
+
     const items = textContent.items as any[];
     if (items.length === 0) {
+      emptyPageIndices.push(i - 1);
       extractedPages.push({
         pageNumber: i,
         text: "[이 페이지에는 텍스트가 없거나 이미지/스캔 문서입니다]",
@@ -62,13 +64,11 @@ export async function extractPdfPages(
       const currentY = item.transform ? Math.round(item.transform[5]) : null;
 
       if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 8) {
-        // 줄바꿈 발생
         if (currentLine.trim()) {
           pageLines.push(currentLine.trim());
         }
         currentLine = text;
       } else {
-        // 같은 줄
         currentLine += (currentLine ? " " : "") + text;
       }
       lastY = currentY;
@@ -78,11 +78,45 @@ export async function extractPdfPages(
       pageLines.push(currentLine.trim());
     }
 
-    const fullPageText = pageLines.join("\n\n");
+    const fullPageText = pageLines.join("\n\n").trim();
+    if (fullPageText.length < 20) {
+      emptyPageIndices.push(i - 1);
+    }
     extractedPages.push({
       pageNumber: i,
-      text: fullPageText.trim() || "[추출 가능한 텍스트가 없습니다]",
+      text: fullPageText || "[추출 가능한 텍스트가 없습니다]",
     });
+  }
+
+  // Automatic client-side Tesseract OCR fallback for scanned/image-only pages!
+  if (options?.enableOcrFallback !== false && emptyPageIndices.length > 0) {
+    try {
+      const { runPdfOcr } = await import("./pdf-ocr");
+      const ocrResult = await runPdfOcr(
+        file,
+        {
+          mode: "ocr",
+          language: options?.ocrLanguage || "kor+eng",
+          pageIndices: emptyPageIndices,
+          generateSearchablePdf: false,
+        },
+        ({ percent, message }) => {
+          if (onProgress) {
+            onProgress(Math.round(25 + (percent / 100) * 15), `스캔 페이지 AI OCR 인식: ${message}`);
+          }
+        }
+      );
+
+      for (const ocrPage of ocrResult.pages) {
+        const target = extractedPages.find((p) => p.pageNumber === ocrPage.pageNumber);
+        if (target && ocrPage.text && ocrPage.text.trim().length > 0) {
+          target.text = ocrPage.text.trim();
+          target.usedOcr = true;
+        }
+      }
+    } catch (ocrErr) {
+      console.warn("Translate OCR fallback skipped:", ocrErr);
+    }
   }
 
   return extractedPages;

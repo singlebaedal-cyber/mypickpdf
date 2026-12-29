@@ -32,6 +32,7 @@ export default function OcrPdfPage() {
   const [pageCount, setPageCount] = useState<number>(0);
   const [ocrMode, setOcrMode] = useState<OcrMode>("smart");
   const [ocrLang, setOcrLang] = useState<OcrLanguage>("kor+eng");
+  const [generateSearchablePdf, setGenerateSearchablePdf] = useState<boolean>(true);
   const [pageRange, setPageRange] = useState<string>("");
   const [ocrResult, setOcrResult] = useState<PdfOcrResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -100,6 +101,7 @@ export default function OcrPdfPage() {
           mode: isImageFile ? "ocr" : ocrMode,
           language: ocrLang,
           pageIndices,
+          generateSearchablePdf: ocrMode !== "text" ? generateSearchablePdf : false,
         },
         ({ percent, message }) => {
           setProgress(percent);
@@ -127,6 +129,15 @@ export default function OcrPdfPage() {
     if (!ocrResult?.fullText || !file) return;
     const blob = new Blob([ocrResult.fullText], { type: "text/plain;charset=utf-8" });
     downloadBlob(blob, `${file.name.replace(/\.[^/.]+$/, "")}_ocr_text.txt`, "text/plain");
+  };
+
+  const handleDownloadSearchablePdf = () => {
+    if (!ocrResult?.searchablePdfBytes || !file) return;
+    downloadBlob(
+      ocrResult.searchablePdfBytes,
+      `${file.name.replace(/\.[^/.]+$/, "")}_searchable_ocr.pdf`,
+      "application/pdf"
+    );
   };
 
   const extractedText = ocrResult?.fullText || "";
@@ -289,6 +300,28 @@ export default function OcrPdfPage() {
                 )}
               </div>
 
+              {(ocrMode !== "text" || isImageFile) && (
+                <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-white border border-indigo-200/80 cursor-pointer hover:border-indigo-300 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={generateSearchablePdf}
+                    onChange={(e) => setGenerateSearchablePdf(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                  />
+                  <div className="text-xs">
+                    <div className="font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                      <span>검색·복사 가능한 PDF(Searchable PDF) 동시 생성</span>
+                      <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-black">
+                        타사 유료 Pro 기능 무료!
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      원본 스캔 화면은 100% 그대로 유지하면서 드래그 복사 및 Ctrl+F 검색이 가능한 투명 텍스트 레이어를 PDF에 내장합니다.
+                    </p>
+                  </div>
+                </label>
+              )}
+
               <div className="flex justify-end pt-1">
                 <button
                   onClick={handleExtract}
@@ -327,7 +360,16 @@ export default function OcrPdfPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ocrResult.searchablePdfBytes && (
+                      <button
+                        onClick={handleDownloadSearchablePdf}
+                        className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all hover:scale-105"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>검색 가능한 PDF 다운로드</span>
+                      </button>
+                    )}
                     <button
                       onClick={handleCopy}
                       className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors hover:scale-105"

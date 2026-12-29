@@ -102,11 +102,25 @@ export default function TranslatePdfPage() {
       setProgress(5);
       setProgressMsg("PDF 문서 분석 및 텍스트 추출 준비 중...");
 
-      // 1. Extract text from PDF
-      const pages = await extractPdfPages(file, (p, msg) => {
-        setProgress(p);
-        setProgressMsg(msg);
-      });
+      // 1. Extract text from PDF (with automatic browser-local Tesseract OCR fallback for scanned pages!)
+      const ocrLangMap: Record<string, "kor+eng" | "eng" | "jpn+eng" | "chi_sim+eng"> = {
+        ko: "kor+eng",
+        en: "eng",
+        ja: "jpn+eng",
+        zh: "chi_sim+eng",
+        "zh-TW": "chi_sim+eng",
+      };
+      const pages = await extractPdfPages(
+        file,
+        (p, msg) => {
+          setProgress(p);
+          setProgressMsg(msg);
+        },
+        {
+          enableOcrFallback: true,
+          ocrLanguage: ocrLangMap[sourceLang] || "kor+eng",
+        }
+      );
 
       if (pages.length === 0) {
         throw new Error("PDF 문서에서 읽을 수 있는 페이지를 찾을 수 없습니다.");

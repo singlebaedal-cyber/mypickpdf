@@ -12,8 +12,8 @@ import MascotActionNotice from "@/components/MascotActionNotice";
 import UploadedFileCard from "@/components/UploadedFileCard";
 import StepBadge from "@/components/StepBadge";
 import { reportAppError } from "@/lib/app-events";
-import { mergePDFs, downloadBlob } from "@/lib/pdf-utils";
-import { FileText, ArrowUp, ArrowDown, Trash2, Download, CheckCircle, Plus, UploadCloud } from "lucide-react";
+import { mergePDFs, getPDFPageCount, downloadBlob } from "@/lib/pdf-utils";
+import { FileText, ArrowUp, ArrowDown, Trash2, Download, Plus, UploadCloud, GripVertical } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { getToolContent } from "@/lib/tool-content-data";
 
@@ -22,6 +22,8 @@ export default function MergePdfPage() {
   const toolContent = getToolContent("merge-pdf", lang);
   const ui = toolContent.ui || {};
   const [files, setFiles] = useState<File[]>([]);
+  const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [mergedBlob, setMergedBlob] = useState<Uint8Array | null>(null);
@@ -47,6 +49,25 @@ export default function MergePdfPage() {
     const pdfFiles = newFiles.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
     setFiles((prev) => [...prev, ...pdfFiles]);
     setMergedBlob(null);
+
+    pdfFiles.forEach((f) => {
+      const key = `${f.name}-${f.size}`;
+      getPDFPageCount(f)
+        .then((count) => setPageCounts((prev) => ({ ...prev, [key]: count })))
+        .catch(() => {});
+    });
+  };
+
+  const handleRowDrop = (dropIdx: number) => {
+    if (dragIdx === null || dragIdx === dropIdx) {
+      setDragIdx(null);
+      return;
+    }
+    const next = [...files];
+    const [moved] = next.splice(dragIdx, 1);
+    next.splice(dropIdx, 0, moved);
+    setFiles(next);
+    setDragIdx(null);
   };
 
   const handleSlotDragEnter = (e: React.DragEvent) => {
@@ -285,54 +306,72 @@ export default function MergePdfPage() {
               )
             )}
 
-            {/* File List */}
+            {/* File List (Drag & Drop Reorderable + Per-File Page Count) */}
             <div className="grid grid-cols-1 gap-3 max-h-[480px] overflow-y-auto pr-1">
-              {files.map((file, idx) => (
-                <div
-                  key={`${file.name}-${idx}`}
-                  className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <FileText className="w-5 h-5 text-rose-500 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-800 truncate">{file.name}</div>
-                      <div className="text-xs text-slate-400">
-                        {(file.size / 1024 / 1024).toFixed(2)} MB
+              {files.map((file, idx) => {
+                const countKey = `${file.name}-${file.size}`;
+                const pCount = pageCounts[countKey];
+                return (
+                  <div
+                    key={`${file.name}-${idx}`}
+                    draggable
+                    onDragStart={() => setDragIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => handleRowDrop(idx)}
+                    className={`flex items-center justify-between p-4 rounded-2xl bg-slate-50 border-2 transition-all cursor-move ${
+                      dragIdx === idx
+                        ? "border-rose-400 opacity-60 scale-[0.99]"
+                        : "border-slate-200/80 hover:border-rose-300"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <GripVertical className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span className="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <FileText className="w-5 h-5 text-rose-500 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-800 truncate">{file.name}</div>
+                        <div className="text-xs text-slate-400 flex items-center gap-2">
+                          <span>{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                          {pCount !== undefined && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-bold text-[10px]">
+                              {pCount}페이지
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Order controls & delete */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() => moveFile(idx, "up")}
-                      disabled={idx === 0}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent"
-                      title="위로 이동"
-                    >
-                      <ArrowUp className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => moveFile(idx, "down")}
-                      disabled={idx === files.length - 1}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent"
-                      title="아래로 이동"
-                    >
-                      <ArrowDown className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => removeFile(idx)}
-                      className="p-1.5 rounded-lg text-rose-400 hover:text-rose-600 hover:bg-rose-50 ml-1"
-                      title="삭제"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {/* Order controls & delete */}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => moveFile(idx, "up")}
+                        disabled={idx === 0}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent"
+                        title="위로 이동"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => moveFile(idx, "down")}
+                        disabled={idx === files.length - 1}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent"
+                        title="아래로 이동"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => removeFile(idx)}
+                        className="p-1.5 rounded-lg text-rose-400 hover:text-rose-600 hover:bg-rose-50 ml-1"
+                        title="삭제"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
               {/* Slot 2 Invitation Card when only 1 file is present */}
               {files.length === 1 && (
