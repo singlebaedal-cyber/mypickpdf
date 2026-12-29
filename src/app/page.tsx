@@ -20,6 +20,8 @@ import {
   Minimize2,
   Hash,
   Shield,
+  LayoutGrid,
+  Unlock,
   Video,
   FileVideo,
   BookOpen,
@@ -53,6 +55,9 @@ export default function HomePage() {
     { title: t("tool_split"), desc: t("tool_split_desc"), href: "/split-pdf", icon: Split, color: "from-amber-500 to-orange-600", badge: "POPULAR" },
     { title: t("tool_page_numbers"), desc: t("tool_page_numbers_desc"), href: "/add-page-numbers", icon: Hash, color: "from-blue-600 to-indigo-600", badge: "NEW" },
     { title: t("tool_watermark"), desc: t("tool_watermark_desc"), href: "/add-watermark", icon: Shield, color: "from-rose-600 to-pink-600", badge: lang === "ko" ? "보안" : "SECURE" },
+    { title: t("tool_organize"), desc: t("tool_organize_desc"), href: "/organize-pdf", icon: LayoutGrid, color: "from-indigo-500 to-violet-600", badge: "NEW" },
+    { title: t("tool_protect"), desc: t("tool_protect_desc"), href: "/protect-pdf", icon: Lock, color: "from-slate-700 to-rose-700", badge: "AES-256" },
+    { title: t("tool_unlock"), desc: t("tool_unlock_desc"), href: "/unlock-pdf", icon: Unlock, color: "from-emerald-600 to-teal-600", badge: "UNLOCK" },
     { title: t("tool_rotate"), desc: t("tool_rotate_desc"), href: "/rotate-pdf", icon: RotateCw, color: "from-purple-500 to-violet-600", badge: "FAST" },
     { title: t("tool_ocr"), desc: t("tool_ocr_desc"), href: "/ocr-pdf", icon: FileSearch, color: "from-cyan-500 to-sky-600", badge: "OCR" },
   ];

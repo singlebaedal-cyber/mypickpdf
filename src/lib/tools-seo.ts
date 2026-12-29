@@ -260,15 +260,58 @@ export const TOOLS_SEO_MAP: Record<string, ToolSeoData> = {
     ],
   },
   "add-watermark": {
-    title: "PDF 워터마크 추가 무료 - 대외비·복제금지 투명 텍스트 스탬프 삽입",
+    title: "PDF 워터마크 추가 무료 - 대외비·로고·바둑판 투명 스탬프 삽입",
     description:
-      "계약서, 도면, 제안서 무단 유출 방지를 위한 '대외비', 'CONFIDENTIAL', 회사명 텍스트 워터마크를 투명도와 대각선 각도를 조절하여 전 페이지에 1초 만에 삽입하세요.",
+      "계약서, 도면, 제안서 무단 유출 방지를 위한 '대외비', 회사 로고·도장 워터마크를 중앙·바둑판 반복·모서리 배치로 전 페이지에 1초 만에 삽입하세요.",
     canonical: "https://pdfpick.kr/add-watermark",
     keywords: [
       "PDF 워터마크",
       "PDF 대외비 표시",
       "PDF 워터마크 추가 무료",
-      "문서 무단복제 방지 워터마크",
+      "PDF 바둑판 워터마크",
+      "PDF 로고 워터마크",
+    ],
+  },
+  "organize-pdf": {
+    title: "PDF 페이지 정리·삭제·순서 변경 무료 - 드래그로 낱장 편집",
+    description:
+      "PDF 페이지 썸네일을 마우스로 끌어 순서를 바꾸고, 불필요한 페이지만 골라 삭제·복제·회전하세요. 화질 손실 0%, 서버 업로드 없는 100% 브라우저 로컬 처리.",
+    canonical: "https://pdfpick.kr/organize-pdf",
+    keywords: [
+      "PDF 페이지 삭제",
+      "PDF 순서 변경",
+      "PDF 페이지 정리",
+      "PDF 특정 페이지 삭제 무료",
+      "PDF 페이지 이동",
+      "Organize PDF",
+    ],
+  },
+  "protect-pdf": {
+    title: "PDF 비밀번호 설정(잠금) 무료 - AES-256 암호화·인쇄·복사 방지",
+    description:
+      "계약서·급여명세서·신분증 사본 PDF에 군사급 AES-256 비밀번호를 설정하고 인쇄·복사·편집 권한을 제한하세요. 비밀번호와 문서가 서버로 전송되지 않아 100% 안전합니다.",
+    canonical: "https://pdfpick.kr/protect-pdf",
+    keywords: [
+      "PDF 비밀번호 설정",
+      "PDF 암호 걸기",
+      "PDF 잠금 무료",
+      "PDF 복사 방지",
+      "PDF 인쇄 제한",
+      "Protect PDF",
+    ],
+  },
+  "unlock-pdf": {
+    title: "PDF 비밀번호 해제(잠금 풀기) 무료 - 암호·인쇄·복사 제한 1초 제거",
+    description:
+      "은행·카드사 명세서 비밀번호나 인쇄·복사 제한이 걸린 PDF를 브라우저 로컬에서 1초 만에 해제하세요. 서버 전송 0%로 금융·개인정보 문서를 안전하게 처리합니다.",
+    canonical: "https://pdfpick.kr/unlock-pdf",
+    keywords: [
+      "PDF 비밀번호 해제",
+      "PDF 암호 풀기",
+      "PDF 잠금 해제 무료",
+      "PDF 인쇄 제한 해제",
+      "카드 명세서 PDF 비밀번호 제거",
+      "Unlock PDF",
     ],
   },
   "html-to-pdf": {

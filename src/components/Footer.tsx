@@ -114,6 +114,21 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/organize-pdf" className="hover:text-rose-400 transition-colors">
+                  {t("tool_organize")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/protect-pdf" className="hover:text-rose-400 transition-colors font-bold text-rose-400">
+                  {t("tool_protect")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/unlock-pdf" className="hover:text-emerald-400 transition-colors font-bold text-emerald-400">
+                  {t("tool_unlock")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/rotate-pdf" className="hover:text-rose-400 transition-colors">
                   {t("tool_rotate")}
                 </Link>

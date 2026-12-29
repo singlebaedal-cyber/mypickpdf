@@ -81,6 +81,12 @@ const koDict = {
   tool_page_numbers_desc: "원하는 위치에 페이지 번호 일괄 삽입",
   tool_watermark: "PDF 워터마크",
   tool_watermark_desc: "대외비·기밀 문서 반투명 워터마크 추가",
+  tool_organize: "PDF 페이지 정리·삭제",
+  tool_organize_desc: "썸네일 드래그로 페이지 순서 변경·삭제·복제·회전",
+  tool_protect: "PDF 비밀번호 잠금",
+  tool_protect_desc: "AES-256 암호화로 기밀 PDF 열기·인쇄·복사 잠금",
+  tool_unlock: "PDF 비밀번호 해제",
+  tool_unlock_desc: "비밀번호 및 인쇄·복사 제한이 걸린 PDF 즉시 해제",
 
   // Media & Video Tools
   nav_media_tools: "동영상 & 미디어 도구",

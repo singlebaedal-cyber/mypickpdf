@@ -900,6 +900,32 @@ export default function EditPdfPage() {
     });
   };
 
+  // Keyboard shortcuts: Ctrl+Z / Cmd+Z (Undo), Delete/Backspace (remove selected item), Esc (deselect)
+  useEffect(() => {
+    if (!file) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (isEditable) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedItem) {
+        e.preventDefault();
+        handleDeleteSelected();
+      } else if (e.key === "Escape" && selectedItem) {
+        setSelectedItem(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   // Clear current page annotations
   const handleClearPage = () => {
     if (!confirm(t("edit_confirm_clear"))) return;

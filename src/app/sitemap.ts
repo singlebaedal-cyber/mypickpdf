@@ -17,6 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/ocr-pdf", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/add-page-numbers", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/add-watermark", priority: 0.9, changeFrequency: "weekly" as const },
+    { url: "/organize-pdf", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/protect-pdf", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/unlock-pdf", priority: 0.95, changeFrequency: "weekly" as const },
     
     // Video & Media Tools
     { url: "/compress-video", priority: 0.9, changeFrequency: "weekly" as const },
@@ -46,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/contact", priority: 0.5, changeFrequency: "monthly" as const },
   ];
 
-  const CORE_LAST_MODIFIED = new Date("2026-12-28");
+  const CORE_LAST_MODIFIED = new Date("2026-12-29");
 
   const coreEntries: MetadataRoute.Sitemap = coreRoutes.map((route) => ({
     url: `${baseUrl}${route.url}`,

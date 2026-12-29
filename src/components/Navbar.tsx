@@ -24,6 +24,9 @@ import {
   Minimize2,
   Hash,
   Shield,
+  LayoutGrid,
+  Lock,
+  Unlock,
   Video,
   Sparkles,
   BookOpen,
@@ -128,6 +131,9 @@ export default function Navbar() {
     { name: t("tool_ocr"), href: "/ocr-pdf", icon: FileSearch, color: "text-cyan-600 bg-cyan-50" },
     { name: t("tool_page_numbers"), href: "/add-page-numbers", icon: Hash, color: "text-indigo-600 bg-indigo-50" },
     { name: t("tool_watermark"), href: "/add-watermark", icon: Shield, color: "text-rose-600 bg-rose-50" },
+    { name: t("tool_organize"), href: "/organize-pdf", icon: LayoutGrid, color: "text-indigo-600 bg-indigo-50" },
+    { name: t("tool_protect"), href: "/protect-pdf", icon: Lock, color: "text-rose-700 bg-rose-50" },
+    { name: t("tool_unlock"), href: "/unlock-pdf", icon: Unlock, color: "text-emerald-600 bg-emerald-50" },
   ];
 
   const toPdfTools = [

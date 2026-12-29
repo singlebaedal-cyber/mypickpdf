@@ -26,7 +26,13 @@ const dict: Record<string, string> = {
   tool_page_numbers: "PDF Page Numbers",
   tool_page_numbers_desc: "Add page numbers to your PDF in custom positions",
   tool_watermark: "Add Watermark",
-  tool_watermark_desc: "Insert text watermarks to protect document copyright",
+  tool_watermark_desc: "Insert text or logo watermarks to protect document copyright",
+  tool_organize: "Organize PDF",
+  tool_organize_desc: "Reorder, delete, duplicate, and rotate PDF pages visually",
+  tool_protect: "Protect PDF",
+  tool_protect_desc: "Encrypt PDF files locally with AES-256 password protection",
+  tool_unlock: "Unlock PDF",
+  tool_unlock_desc: "Remove PDF passwords and print/copy restrictions locally",
 
   // Media & Video Tools
   nav_media_tools: "Video & Media Tools",

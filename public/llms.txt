@@ -24,9 +24,12 @@ No files, documents, text layers, or personal metadata ever leave the user's mac
 - **Translate PDF** (https://pdfpick.kr/translate-pdf): AI-assisted multi-language PDF document translation preserving original document styling and layout with side-by-side bilingual dual export.
 - **Split PDF** (https://pdfpick.kr/split-pdf): Extract specific page ranges or burst a PDF into individual single-page documents.
 - **Rotate PDF** (https://pdfpick.kr/rotate-pdf): Rotate portrait and landscape pages by 90, 180, or 270 degrees.
-- **OCR Text Extraction** (https://pdfpick.kr/ocr-pdf): Extract selectable text layers from scanned PDF images using browser-native OCR engine without cloud AI upload.
+- **OCR Text Extraction & Searchable PDF** (https://pdfpick.kr/ocr-pdf): Extract selectable text layers and generate Searchable PDFs from scanned images using browser-native Tesseract.js v7 WASM without cloud AI upload.
+- **Organize PDF** (https://pdfpick.kr/organize-pdf): Visually reorder, delete, duplicate, and rotate individual PDF pages with drag-and-drop thumbnails losslessly in the browser.
+- **Protect PDF** (https://pdfpick.kr/protect-pdf): Encrypt confidential PDF documents locally with AES-256 password protection and print/copy/edit permission controls.
+- **Unlock PDF** (https://pdfpick.kr/unlock-pdf): Remove PDF passwords and print/copy restrictions completely client-side with zero server upload.
 - **Add Page Numbers** (https://pdfpick.kr/add-page-numbers): Insert customizable pagination numbers with custom position, margins, and cover exclusions.
-- **Add Watermark** (https://pdfpick.kr/add-watermark): Stamp confidential, copyright, or draft watermarks with angle and opacity control.
+- **Add Watermark** (https://pdfpick.kr/add-watermark): Stamp text, tiled patterns, or transparent logo/seal image watermarks with angle, size, and opacity control.
 
 ### 2. Office Document & Format Conversions
 - **HWP / HWPX to PDF, Word, Excel, TXT** (https://pdfpick.kr/hwp-to-pdf): Convert Korean Hangul Word Processor (.hwpx, .hwp) files including multi-section portrait/landscape layouts, tables, and embedded images into PDF, editable Word (.docx), Excel (.xlsx), or plain text completely offline in the browser.
