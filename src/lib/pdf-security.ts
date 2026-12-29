@@ -212,3 +212,208 @@ export async function cropPdfPages(
   return new Uint8Array(outBytes);
 }
 
+/**
+ * 5. PDF 메타데이터 조회 및 수정 / 블라인드 제출용 개인정보 완전 삭제
+ */
+export interface PdfMetadataFields {
+  title: string;
+  author: string;
+  subject: string;
+  keywords: string;
+  creator: string;
+  producer: string;
+  pageCount: number;
+}
+
+export async function inspectPdfMetadata(file: File): Promise<PdfMetadataFields> {
+  const { safeLoadPdfDoc } = await import("./pdf-utils");
+  const arrayBuffer = await file.arrayBuffer();
+  const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+  return {
+    title: pdfDoc.getTitle() || "",
+    author: pdfDoc.getAuthor() || "",
+    subject: pdfDoc.getSubject() || "",
+    keywords: pdfDoc.getKeywords() || "",
+    creator: pdfDoc.getCreator() || "",
+    producer: pdfDoc.getProducer() || "",
+    pageCount: pdfDoc.getPageCount(),
+  };
+}
+
+export async function updatePdfMetadata(
+  file: File,
+  fields: Omit<PdfMetadataFields, "pageCount">,
+  options: { stripAll?: boolean } = {},
+  onProgress?: (progress: number) => void
+): Promise<Uint8Array> {
+  if (onProgress) onProgress(25);
+  const { safeLoadPdfDoc } = await import("./pdf-utils");
+  const { PDFName } = await import("pdf-lib");
+  const arrayBuffer = await file.arrayBuffer();
+  const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+
+  if (onProgress) onProgress(60);
+  if (options.stripAll) {
+    pdfDoc.setTitle("");
+    pdfDoc.setAuthor("");
+    pdfDoc.setSubject("");
+    pdfDoc.setKeywords([]);
+    pdfDoc.setCreator("");
+    pdfDoc.setProducer("");
+    try {
+      pdfDoc.catalog.delete(PDFName.of("Metadata"));
+    } catch {
+      // ignore if not present
+    }
+  } else {
+    pdfDoc.setTitle(fields.title || "");
+    pdfDoc.setAuthor(fields.author || "");
+    pdfDoc.setSubject(fields.subject || "");
+    const kwList = (fields.keywords || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    pdfDoc.setKeywords(kwList);
+    pdfDoc.setCreator(fields.creator || "");
+    pdfDoc.setProducer(fields.producer || "");
+    pdfDoc.setModificationDate(new Date());
+  }
+
+  const outBytes = await pdfDoc.save({ useObjectStreams: true });
+  if (onProgress) onProgress(100);
+  return new Uint8Array(outBytes);
+}
+
+/**
+ * 6. PDF 평탄화 (Flatten PDF)
+ * - form-only: AcroForm 입력 양식만 벡터로 고정 (글자 선명도·검색 100% 유지)
+ * - full-raster: 모든 페이지를 2x 고해상도 이미지로 완전 평탄화 (가리기 해제·편집·양식 조작 100% 원천 차단)
+ */
+export async function flattenPdfDocument(
+  file: File,
+  mode: "form-only" | "full-raster",
+  onProgress?: (progress: number) => void
+): Promise<Uint8Array> {
+  const arrayBuffer = await file.arrayBuffer();
+
+  if (mode === "form-only") {
+    if (onProgress) onProgress(25);
+    const { safeLoadPdfDoc } = await import("./pdf-utils");
+    const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+    if (onProgress) onProgress(60);
+    try {
+      const form = pdfDoc.getForm();
+      form.flatten();
+    } catch {
+      // Document may not contain AcroForm fields; still save cleanly
+    }
+    const outBytes = await pdfDoc.save({ useObjectStreams: true });
+    if (onProgress) onProgress(100);
+    return new Uint8Array(outBytes);
+  }
+
+  // Full immutable raster flatten (2x Retina quality)
+  if (onProgress) onProgress(10);
+  const pdfjsLib = await import("pdfjs-dist");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const numPages = pdf.numPages;
+
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ orientation: "p", unit: "pt" });
+  doc.deletePage(1);
+
+  for (let i = 1; i <= numPages; i++) {
+    const page = await pdf.getPage(i);
+    const scale = 2.0;
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (ctx) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      const ptW = vp.width / scale;
+      const ptH = vp.height / scale;
+      doc.addPage([ptW, ptH], ptW > ptH ? "l" : "p");
+      doc.addImage(imgData, "JPEG", 0, 0, ptW, ptH, undefined, "FAST");
+    }
+    if (onProgress) {
+      onProgress(10 + Math.round((i / numPages) * 85));
+    }
+  }
+
+  const out = new Uint8Array(doc.output("arraybuffer"));
+  if (onProgress) onProgress(100);
+  return out;
+}
+
+/**
+ * 7. PDF 전자서명 · 투명 도장 날인 엔진 (Sign PDF)
+ */
+export interface SignaturePlacement {
+  id: string;
+  pageIndex: number; // 0-based
+  xPct: number; // 0..1 left ratio
+  yPct: number; // 0..1 top ratio
+  widthPct: number; // 0..1 width ratio
+  heightPct: number; // 0..1 height ratio
+  dataUrl: string; // transparent PNG dataUrl
+}
+
+export async function applySignaturesToPdf(
+  file: File,
+  placements: SignaturePlacement[],
+  onProgress?: (progress: number) => void
+): Promise<Uint8Array> {
+  if (placements.length === 0) {
+    throw new Error("문서에 배치된 서명이나 도장이 없습니다.");
+  }
+
+  if (onProgress) onProgress(20);
+  const { safeLoadPdfDoc } = await import("./pdf-utils");
+  const arrayBuffer = await file.arrayBuffer();
+  const pdfDoc = await safeLoadPdfDoc(arrayBuffer);
+  const pages = pdfDoc.getPages();
+
+  // Cache embedded PNG per unique dataUrl
+  const embeddedMap = new Map<string, any>();
+
+  for (let i = 0; i < placements.length; i++) {
+    const item = placements[i];
+    const page = pages[item.pageIndex];
+    if (!page) continue;
+
+    let pngImg = embeddedMap.get(item.dataUrl);
+    if (!pngImg) {
+      const base64 = item.dataUrl.split(",")[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+      pngImg = await pdfDoc.embedPng(bytes);
+      embeddedMap.set(item.dataUrl, pngImg);
+    }
+
+    const { width: pw, height: ph } = page.getSize();
+    const w = item.widthPct * pw;
+    const h = item.heightPct * ph;
+    const x = item.xPct * pw;
+    // PDF y-origin is bottom-left; UI yPct is from top
+    const y = ph - (item.yPct * ph) - h;
+
+    page.drawImage(pngImg, { x, y, width: w, height: h });
+
+    if (onProgress) {
+      onProgress(20 + Math.round(((i + 1) / placements.length) * 70));
+    }
+  }
+
+  const outBytes = await pdfDoc.save({ useObjectStreams: true });
+  if (onProgress) onProgress(100);
+  return new Uint8Array(outBytes);
+}
+
+

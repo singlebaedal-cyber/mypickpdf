@@ -366,6 +366,46 @@ export const TOOLS_SEO_MAP: Record<string, ToolSeoData> = {
       "이미지 일괄 압축",
     ],
   },
+  "sign-pdf": {
+    title: "PDF 전자서명·도장 찍기 무료 - 흰 배경 자동 투명화 법인도장·손글씨 서명",
+    description:
+      "계약서·동의서 PDF에 마우스 손글씨 서명이나 흰 종이에 찍은 회사 도장(직인)을 배경 자동 투명화하여 1초 만에 날인하세요. 100% 브라우저 로컬 보안 처리.",
+    canonical: "https://pdfpick.kr/sign-pdf",
+    keywords: [
+      "PDF 전자서명 무료",
+      "PDF 서명 넣기",
+      "PDF 도장 찍기",
+      "투명 도장 만들기 PDF",
+      "계약서 도장 찍기 무료",
+      "Sign PDF",
+    ],
+  },
+  "pdf-metadata": {
+    title: "PDF 메타데이터 삭제·편집 무료 - 블라인드 제출용 작성자·개인정보 흔적 제거",
+    description:
+      "PDF 파일에 숨겨진 작성자(PC 이름)·프로그램·제작기 이력을 원클릭으로 완전 삭제(블라인드 평가·익명 논문 제출용)하거나 제목·키워드 속성을 자유롭게 수정하세요.",
+    canonical: "https://pdfpick.kr/pdf-metadata",
+    keywords: [
+      "PDF 메타데이터 삭제",
+      "PDF 작성자 삭제",
+      "블라인드 제안서 PDF 정보 지우기",
+      "PDF 속성 편집 무료",
+      "Edit PDF Metadata",
+    ],
+  },
+  "flatten-pdf": {
+    title: "PDF 평탄화(Flatten) 무료 - 주민번호 가리기·서명·입력 양식 수정 불가 고정",
+    description:
+      "PDF 양식(AcroForm), 전자서명, 도장, 개인정보 가리기(화이트아웃) 레이어를 수정하거나 지울 수 없도록 1초 만에 영구 평탄화 고정하세요.",
+    canonical: "https://pdfpick.kr/flatten-pdf",
+    keywords: [
+      "PDF 평탄화",
+      "Flatten PDF 무료",
+      "PDF 양식 고정",
+      "PDF 수정 불가 변환",
+      "PDF 레이어 합치기",
+    ],
+  },
   "html-to-pdf": {
     title: "HTML PDF 변환 무료 - 웹페이지·전자영수증·HTML 코드 A4 PDF 저장",
     description:

@@ -31,6 +31,9 @@ import {
   Crop,
   Images,
   ImageDown,
+  FileSignature,
+  FileCode2,
+  Layers,
   Video,
   Sparkles,
   BookOpen,
@@ -140,6 +143,9 @@ export default function Navbar() {
     { name: t("tool_unlock"), href: "/unlock-pdf", icon: Unlock, color: "text-emerald-600 bg-emerald-50" },
     { name: t("tool_compare"), href: "/compare-pdf", icon: GitCompareArrows, color: "text-blue-600 bg-blue-50" },
     { name: t("tool_crop"), href: "/crop-pdf", icon: Crop, color: "text-amber-600 bg-amber-50" },
+    { name: t("tool_sign"), href: "/sign-pdf", icon: FileSignature, color: "text-rose-600 bg-rose-50" },
+    { name: t("tool_metadata"), href: "/pdf-metadata", icon: FileCode2, color: "text-slate-700 bg-slate-100" },
+    { name: t("tool_flatten"), href: "/flatten-pdf", icon: Layers, color: "text-indigo-600 bg-indigo-50" },
   ];
 
   const toPdfTools = [

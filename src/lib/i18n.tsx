@@ -91,6 +91,12 @@ const koDict = {
   tool_compare_desc: "두 PDF의 수정된 영역을 픽셀·텍스트 Diff로 한눈에 대조",
   tool_crop: "PDF 여백 자르기",
   tool_crop_desc: "스캔 검은 테두리와 불필요한 여백을 무손실 벡터로 크롭",
+  tool_sign: "PDF 전자서명·투명 도장",
+  tool_sign_desc: "손글씨 서명·이름 서명·흰 배경 자동 투명화 도장을 계약서에 날인",
+  tool_metadata: "PDF 메타데이터 편집·삭제",
+  tool_metadata_desc: "작성자·제작기 등 개인정보 흔적 원클릭 삭제(블라인드 제출) 및 속성 수정",
+  tool_flatten: "PDF 평탄화(Flatten)",
+  tool_flatten_desc: "입력 양식·서명·주민번호 가리기 레이어를 수정·복구 불가하게 영구 고정",
 
   // Media & Video Tools
   nav_media_tools: "동영상 & 미디어 도구",

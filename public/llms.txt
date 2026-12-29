@@ -30,6 +30,9 @@ No files, documents, text layers, or personal metadata ever leave the user's mac
 - **Unlock PDF** (https://pdfpick.kr/unlock-pdf): Remove PDF passwords and print/copy restrictions completely client-side with zero server upload.
 - **Compare PDF** (https://pdfpick.kr/compare-pdf): Compare two PDF revisions locally with pixel-level visual diff highlighting and line-by-line text comparison.
 - **Crop PDF** (https://pdfpick.kr/crop-pdf): Trim PDF margins and scanned dark borders losslessly via vector CropBox adjustments.
+- **Sign PDF & Transparent Stamp** (https://pdfpick.kr/sign-pdf): Draw handwritten signatures, generate typed signatures, or upload stamp photos with automatic white-background removal locally in the browser.
+- **PDF Metadata Editor & Privacy Cleaner** (https://pdfpick.kr/pdf-metadata): Inspect, edit, or strip hidden PDF author/creator/XMP metadata in one click for blind submissions.
+- **Flatten PDF** (https://pdfpick.kr/flatten-pdf): Lock AcroForm fields, signatures, stamps, and redactions permanently against tampering.
 - **Add Page Numbers** (https://pdfpick.kr/add-page-numbers): Insert customizable pagination numbers with custom position, margins, and cover exclusions.
 - **Add Watermark** (https://pdfpick.kr/add-watermark): Stamp text, tiled patterns, or transparent logo/seal image watermarks with angle, size, and opacity control.
 
