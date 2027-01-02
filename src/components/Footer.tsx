@@ -13,7 +13,7 @@ export default function Footer() {
   const [isSponsorOpen, setIsSponsorOpen] = useState(false);
 
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-14 pb-24 border-t border-slate-800">
+    <footer data-main-chrome="true" className="bg-slate-900 text-slate-300 pt-14 pb-24 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Guarantee Banner */}
         <div className="mb-12 p-6 rounded-3xl bg-gradient-to-r from-slate-800/80 to-slate-800/40 border border-slate-700/60 flex flex-col md:flex-row items-center justify-between gap-4">
