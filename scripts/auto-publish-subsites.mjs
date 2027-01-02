@@ -114,40 +114,77 @@ function loadExistingSlugsAndTitles() {
   return { slugs, titles };
 }
 
-async function resolveAvailableGeminiModel(apiKey, preferred) {
-  if (preferred) return preferred;
+const NON_TEXT_MODEL_RE = /(tts|image|audio|live|embed|aqa|vision|computer-use|robotics|deep-research|learnlm|imagen|veo|lyria)/i;
+
+async function resolveAvailableGeminiModels(apiKey, preferred) {
+  const candidates = [];
+  const addUnique = (m) => {
+    if (m && !candidates.includes(m)) candidates.push(m);
+  };
+  if (preferred) addUnique(preferred);
+
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
     );
     if (res.ok) {
       const data = await res.json();
-      const models = (data.models || [])
+      const textModels = (data.models || [])
         .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-        .map((m) => String(m.name || "").replace(/^models\//, ""));
+        .map((m) => String(m.name || "").replace(/^models\//, ""))
+        .filter((m) => /^gemini-/i.test(m) && !NON_TEXT_MODEL_RE.test(m));
+
+      console.log(`[auto-publish-subsites] Eligible Gemini text models (${textModels.length}): ${textModels.slice(0, 12).join(", ")}`);
 
       const priority = [
         "gemini-2.5-flash",
-        "gemini-3-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-3-flash-preview",
         "gemini-3.0-flash",
         "gemini-flash-latest",
+        "gemini-flash-lite-latest",
         "gemini-2.0-flash",
-        "gemini-2.5-flash-lite",
         "gemini-2.0-flash-lite",
+        "gemini-2.5-pro",
+        "gemini-pro-latest",
       ];
+
+      // 1. Exact matches first
       for (const p of priority) {
-        const exact = models.find((m) => m === p || m.startsWith(`${p}-`));
-        if (exact) return exact;
+        if (textModels.includes(p)) addUnique(p);
       }
-      const anyFlash = models.find((m) => /gemini.*flash/i.test(m) && !/image|audio|tts|live|exp/i.test(m));
-      if (anyFlash) return anyFlash;
-      const anyGemini = models.find((m) => /^gemini-/i.test(m) && !/embedding|imagen|veo/i.test(m));
-      if (anyGemini) return anyGemini;
+      // 2. Prefix matches (prefer non-exp)
+      for (const p of priority) {
+        for (const m of textModels) {
+          if (m.startsWith(`${p}-`) && !/-exp/i.test(m)) addUnique(m);
+        }
+      }
+      // 3. Any remaining flash text models
+      for (const m of textModels) {
+        if (/flash/i.test(m)) addUnique(m);
+      }
+      // 4. Any remaining gemini text models
+      for (const m of textModels) {
+        addUnique(m);
+      }
+    } else {
+      const errText = await res.text().catch(() => "");
+      console.warn(`[auto-publish-subsites] Model list HTTP ${res.status}: ${errText.slice(0, 200)}`);
     }
   } catch (err) {
     console.warn("[auto-publish-subsites] Model discovery fallback:", err.message || err);
   }
-  return "gemini-2.0-flash";
+
+  if (candidates.length === 0) {
+    addUnique("gemini-2.5-flash");
+    addUnique("gemini-flash-latest");
+    addUnique("gemini-2.0-flash");
+  }
+  return candidates;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function generateGeoArticle({ apiKey, model, siteId, topic }) {
@@ -194,10 +231,16 @@ async function generateGeoArticle({ apiKey, model, siteId, topic }) {
   });
   if (!res.ok) {
     const errBody = await res.text().catch(() => "");
-    throw new Error(`Gemini HTTP ${res.status} (${model}): ${errBody.slice(0, 220)}`);
+    const err = new Error(`Gemini HTTP ${res.status} (${model}): ${errBody.slice(0, 260)}`);
+    err.status = res.status;
+    throw err;
   }
   const data = await res.json();
-  const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+  const rawText = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}")
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  const parsed = JSON.parse(rawText);
 
   const slug = String(parsed.slug || "")
     .toLowerCase()
@@ -207,7 +250,7 @@ async function generateGeoArticle({ apiKey, model, siteId, topic }) {
     .slice(0, 72);
 
   if (!slug || !parsed.title || !parsed.content || parsed.content.length < 900 || !parsed.content.includes("|")) {
-    throw new Error("Article failed E-E-A-T quality / table gate.");
+    throw new Error(`Article failed E-E-A-T quality / table gate (len=${parsed.content?.length || 0}).`);
   }
 
   return {
@@ -241,8 +284,11 @@ async function main() {
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   const preferredModel = (process.env.GEMINI_MODEL || "").trim();
-  const model = apiKey ? await resolveAvailableGeminiModel(apiKey, preferredModel) : "gemini-2.5-flash";
-  console.log(`[auto-publish-subsites] Using Gemini model: ${model}`);
+  const modelCandidates = apiKey
+    ? await resolveAvailableGeminiModels(apiKey, preferredModel)
+    : ["gemini-2.5-flash"];
+  let modelIdx = 0;
+  console.log(`[auto-publish-subsites] Using Gemini model: ${modelCandidates[modelIdx]} (fallbacks: ${modelCandidates.slice(1, 5).join(", ") || "none"})`);
 
   const topics = await fetchLiveKoreanTopics();
   const matched = [];
@@ -265,30 +311,54 @@ async function main() {
   const existing = loadExistingSlugsAndTitles();
   const usedSitesThisRun = new Set();
   let published = 0;
+  let consecutiveApiErrors = 0;
 
   for (const item of matched) {
     if (published >= safeCount) break;
+    if (modelIdx >= modelCandidates.length || consecutiveApiErrors >= 6) {
+      console.warn("[auto-publish-subsites] Stopping early after repeated Gemini API/quota errors.");
+      break;
+    }
     // Spread across different subdomains (max 1 article per subdomain per run)
     if (usedSitesThisRun.has(item.siteId)) continue;
     if (existing.titles.has(item.title.toLowerCase())) continue;
 
-    try {
-      console.log(`✍️  [${item.siteId}.pdfpick.kr] Generating: ${item.title}`);
-      const article = await generateGeoArticle({ apiKey, model, siteId: item.siteId, topic: item });
-      if (existing.slugs.has(article.slug)) continue;
-
-      const outDir = path.join(CONTENT_ROOT, item.siteId);
-      fs.mkdirSync(outDir, { recursive: true });
-      const outPath = path.join(outDir, `${article.slug}.json`);
-      fs.writeFileSync(outPath, JSON.stringify(article, null, 2) + "\n", "utf-8");
-
-      existing.slugs.add(article.slug);
-      usedSitesThisRun.add(item.siteId);
-      published++;
-      console.log(`   ✅ Saved: ${outPath}`);
-    } catch (err) {
-      console.warn(`   ⚠️ Skipped ("${item.title}"):`, err.message || err);
+    let article = null;
+    while (modelIdx < modelCandidates.length) {
+      const activeModel = modelCandidates[modelIdx];
+      try {
+        console.log(`✍️  [${item.siteId}.pdfpick.kr] Generating (${activeModel}): ${item.title}`);
+        article = await generateGeoArticle({ apiKey, model: activeModel, siteId: item.siteId, topic: item });
+        consecutiveApiErrors = 0;
+        break;
+      } catch (err) {
+        console.warn(`   ⚠️ Model "${activeModel}" failed ("${item.title}"):`, err.message || err);
+        if (err.status === 400 || err.status === 404 || err.status === 429) {
+          modelIdx++;
+          consecutiveApiErrors++;
+          if (modelIdx < modelCandidates.length) {
+            console.log(`   ↪️ Switching fallback Gemini model -> ${modelCandidates[modelIdx]}`);
+            await sleep(1200);
+            continue;
+          }
+        }
+        break;
+      }
     }
+
+    if (!article) continue;
+    if (existing.slugs.has(article.slug)) continue;
+
+    const outDir = path.join(CONTENT_ROOT, item.siteId);
+    fs.mkdirSync(outDir, { recursive: true });
+    const outPath = path.join(outDir, `${article.slug}.json`);
+    fs.writeFileSync(outPath, JSON.stringify(article, null, 2) + "\n", "utf-8");
+
+    existing.slugs.add(article.slug);
+    usedSitesThisRun.add(item.siteId);
+    published++;
+    console.log(`   ✅ Saved: ${outPath}`);
+    if (published < safeCount) await sleep(2000);
   }
 
   console.log(`🎉 Completed safely: ${published} new high-E-E-A-T articles generated.`);
