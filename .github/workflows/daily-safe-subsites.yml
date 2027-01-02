@@ -1,0 +1,44 @@
+name: Daily Safe-Rate Subdomain Magazine Auto-Publisher
+
+on:
+  schedule:
+    # 매일 한국시간 오전 07:30 (UTC 22:30)
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-safe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Generate 3 high-quality Korean trend articles across subdomains
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/auto-publish-subsites.mjs --count 3
+
+      - name: Run Anti-Spam & E-E-A-T Quality Audit Gate
+        run: node scripts/quality-audit-subsites.mjs
+
+      - name: Commit, push, and trigger Naver/Bing IndexNow
+        run: |
+          if [ -n "$(git status --porcelain content/subsites)" ]; then
+            git config user.name "pdfpick-editor-bot"
+            git config user.email "bot@pdfpick.kr"
+            git add content/subsites
+            git commit -m "feat(content): daily safe-rate Korean trend articles across subdomains"
+            git push
+            sleep 120
+            curl -fsSL "https://pdfpick.kr/api/subsite-indexnow?site=all" | head -c 1000
+          else
+            echo "No new articles generated today."
+          fi
