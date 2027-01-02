@@ -5,18 +5,46 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SITE_CONFIG } from "@/lib/seo-config";
 
+const SUBSITE_LABELS: Record<string, string> = {
+  "pdfpick.kr": "pdfpick.kr (본진)",
+  "money.pdfpick.kr": "money (머니인사이트)",
+  "grant.pdfpick.kr": "grant (지원금브리핑)",
+  "house.pdfpick.kr": "house (집과세금)",
+  "health.pdfpick.kr": "health (건강체크365)",
+  "job.pdfpick.kr": "job (직장인노무노트)",
+  "car.pdfpick.kr": "car (오토머니가이드)",
+  "ai.pdfpick.kr": "ai (AI워크랩)",
+  "law.pdfpick.kr": "law (생활법률백과)",
+  "saving.pdfpick.kr": "saving (생활절약리포트)",
+  "biz.pdfpick.kr": "biz (사장님세무노트)",
+};
+
+function resolveSiteMeta(hostname: string) {
+  const cleanHost = (hostname || "pdfpick.kr").toLowerCase().split(":")[0];
+  const siteId = cleanHost.endsWith(".pdfpick.kr")
+    ? cleanHost.slice(0, -".pdfpick.kr".length)
+    : "main";
+  const contentGroup = SUBSITE_LABELS[cleanHost] || cleanHost;
+  return { cleanHost, siteId, contentGroup };
+}
+
 export default function GoogleAnalytics() {
   const pathname = usePathname();
   const gaId = SITE_CONFIG.googleAnalyticsId;
   const initialInteractionSent = useRef(false);
   const scrollMilestones = useRef(new Set<number>());
 
-  // Track page navigation changes
+  // Track page navigation changes with built-in GA4 content_group per subdomain
   useEffect(() => {
     if (!gaId || gaId === "G-XXXXXXXXXX") return;
     if (typeof window !== "undefined" && (window as any).gtag) {
+      const { cleanHost, siteId, contentGroup } = resolveSiteMeta(window.location.hostname);
       (window as any).gtag("config", gaId, {
         page_path: pathname,
+        page_location: window.location.href,
+        content_group: contentGroup,
+        site_id: siteId,
+        site_host: cleanHost,
       });
     }
   }, [pathname, gaId]);
@@ -136,10 +164,31 @@ export default function GoogleAnalytics() {
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', '${gaId}', {
-              page_path: window.location.pathname,
-              send_page_view: true
-            });
+            (function() {
+              var h = (window.location.hostname || 'pdfpick.kr').toLowerCase();
+              var labels = ${JSON.stringify({
+                "pdfpick.kr": "pdfpick.kr (본진)",
+                "money.pdfpick.kr": "money (머니인사이트)",
+                "grant.pdfpick.kr": "grant (지원금브리핑)",
+                "house.pdfpick.kr": "house (집과세금)",
+                "health.pdfpick.kr": "health (건강체크365)",
+                "job.pdfpick.kr": "job (직장인노무노트)",
+                "car.pdfpick.kr": "car (오토머니가이드)",
+                "ai.pdfpick.kr": "ai (AI워크랩)",
+                "law.pdfpick.kr": "law (생활법률백과)",
+                "saving.pdfpick.kr": "saving (생활절약리포트)",
+                "biz.pdfpick.kr": "biz (사장님세무노트)",
+              })};
+              var sid = h.endsWith('.pdfpick.kr') ? h.slice(0, -'.pdfpick.kr'.length) : 'main';
+              gtag('config', '${gaId}', {
+                page_path: window.location.pathname,
+                page_location: window.location.href,
+                content_group: labels[h] || h,
+                site_id: sid,
+                site_host: h,
+                send_page_view: true
+              });
+            })();
           `,
         }}
       />
