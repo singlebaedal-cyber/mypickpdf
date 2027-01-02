@@ -218,6 +218,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/news" className="hover:text-blue-300 transition-colors font-bold text-blue-300">
+                  2027 생활경제·정책·사회 이슈 매거진
+                </Link>
+              </li>
+              <li>
                 <Link href="/templates" className="hover:text-rose-400 transition-colors font-bold text-rose-300">
                   무료 한국 서식 작성기 20종 (PDF 저장)
                 </Link>
@@ -264,6 +269,18 @@ export default function Footer() {
             </span>
           </div>
           <div className="flex flex-wrap gap-2 text-[11px] text-slate-400">
+            <Link href="/news/2027-k-pass-transit-refund-guide" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-blue-300">
+              2027 K-패스 교통비 환급
+            </Link>
+            <Link href="/news/2027-yearend-tax-refund-checklist" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-blue-200">
+              2027 연말정산 체크리스트
+            </Link>
+            <Link href="/news/jeonse-fraud-prevention-checklist-2027" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-blue-200">
+              전세사기 예방·보증보험
+            </Link>
+            <Link href="/news/2027-national-health-checkup-guide" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-blue-200">
+              2027 홀수년생 국가건강검진
+            </Link>
             <Link href="/templates/standard-employment-contract" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-rose-300">
               표준근로계약서 무료 작성
             </Link>

@@ -2,6 +2,7 @@ import { SITE_CONFIG } from "@/lib/seo-config";
 import { GUIDE_ARTICLES } from "@/lib/guides-data";
 import { DOCUMENT_TEMPLATES } from "@/lib/templates-data";
 import { CALCULATORS } from "@/lib/calculators-data";
+import { getAllNewsArticles } from "@/lib/news-articles";
 
 function escapeCdata(text: string): string {
   return text.replace(/]]>/g, "]]]]><![CDATA[>");
@@ -34,7 +35,14 @@ export async function GET() {
     pubDate: new Date("2027-01-02").toUTCString(),
   }));
 
-  const allItems = [...calculatorItems, ...templateItems, ...guideItems].slice(0, 80);
+  const newsItems = getAllNewsArticles().map((n) => ({
+    title: `[생활·사회 인사이트] ${n.title}`,
+    link: `${baseUrl}/news/${n.slug}`,
+    description: n.summary,
+    pubDate: new Date(n.updatedAt || n.publishedAt).toUTCString(),
+  }));
+
+  const allItems = [...newsItems, ...calculatorItems, ...templateItems, ...guideItems].slice(0, 100);
 
   const xmlItems = allItems
     .map(

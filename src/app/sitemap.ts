@@ -3,6 +3,7 @@ import { SITE_CONFIG } from "@/lib/seo-config";
 import { GUIDE_ARTICLES } from "@/lib/guides-data";
 import { DOCUMENT_TEMPLATES } from "@/lib/templates-data";
 import { CALCULATORS } from "@/lib/calculators-data";
+import { getAllNewsArticles } from "@/lib/news-articles";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_CONFIG.domain;
@@ -53,9 +54,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/desktop", priority: 0.95, changeFrequency: "weekly" as const },
     { url: "/enterprise", priority: 0.9, changeFrequency: "weekly" as const },
 
-    // High-CPC Interactive Hubs (Templates & Calculators)
+    // High-CPC Interactive Hubs (Templates, Calculators & Social Insight Magazine)
     { url: "/templates", priority: 0.95, changeFrequency: "weekly" as const },
     { url: "/calculators", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/news", priority: 0.95, changeFrequency: "daily" as const },
 
     // Guides & Knowledge Hub
     { url: "/guides", priority: 0.95, changeFrequency: "daily" as const },
@@ -96,5 +98,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  return [...coreEntries, ...templateEntries, ...calculatorEntries, ...guideEntries];
+  const newsEntries: MetadataRoute.Sitemap = getAllNewsArticles().map((art) => ({
+    url: `${baseUrl}/news/${art.slug}`,
+    lastModified: new Date(art.updatedAt || art.publishedAt),
+    changeFrequency: "daily" as const,
+    priority: 0.9,
+  }));
+
+  return [...coreEntries, ...newsEntries, ...templateEntries, ...calculatorEntries, ...guideEntries];
 }
