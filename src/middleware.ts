@@ -1,23 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const SUBDOMAIN_IDS = new Set([
-  "money",
-  "grant",
-  "house",
-  "health",
-  "job",
-  "car",
-  "ai",
-  "law",
-  "saving",
-  "biz",
+  // Phase 1 (Core 10)
+  "money", "grant", "house", "health", "job", "car", "ai", "law", "saving", "biz",
+  // Phase 2 (Next 10 High-CPC)
+  "pension", "insure", "cheongyak", "credit", "etf", "tax", "welfare", "baby", "senior", "med",
+  // Phase 3 (Next 10 Life & Career)
+  "edu", "travel", "pet", "phone", "shop", "diet", "work", "realty", "startup", "patent",
+  // Phase 4 (Next 10 Seasonal & Everyday)
+  "holiday", "weather", "clean", "drive", "silver", "youth", "family", "stock", "card", "tip",
 ]);
 
 export function middleware(req: NextRequest) {
   const host = (req.headers.get("host") || "").toLowerCase().split(":")[0];
   const { pathname } = req.nextUrl;
 
-  // Match <id>.pdfpick.kr
   if (!host.endsWith(".pdfpick.kr")) {
     return NextResponse.next();
   }
@@ -35,12 +32,11 @@ export function middleware(req: NextRequest) {
     pathname === "/favicon.ico" ||
     pathname === "/icon.png" ||
     pathname === "/apple-icon.png" ||
-    pathname.startsWith("/pdfpick") && pathname.endsWith(".txt")
+    (pathname.startsWith("/pdfpick") && pathname.endsWith(".txt"))
   ) {
     return NextResponse.next();
   }
 
-  // Avoid double-prefixing if already targeting /sites/<sub>
   if (pathname.startsWith(`/sites/${sub}`)) {
     return NextResponse.next();
   }

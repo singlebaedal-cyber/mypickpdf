@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SUBSITES, getSubsiteConfig, getSubsiteArticles } from "@/lib/subsites-registry";
+import { getActiveSubsites, getSubsiteConfig, getSubsiteArticles } from "@/lib/subsites-registry";
 
 const INDEXNOW_KEY = "pdfpick8f9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c";
 
 export async function GET(req: NextRequest) {
   const target = (req.nextUrl.searchParams.get("site") || "all").toLowerCase();
-  const list = target === "all" ? SUBSITES : [getSubsiteConfig(target)].filter(Boolean);
+  const list = target === "all" ? getActiveSubsites() : [getSubsiteConfig(target)].filter(Boolean);
 
   if (list.length === 0) {
     return NextResponse.json({ error: "Unknown subsite id" }, { status: 404 });
