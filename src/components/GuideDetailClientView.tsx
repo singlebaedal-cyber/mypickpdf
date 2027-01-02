@@ -7,7 +7,6 @@ import {
   Calendar, 
   ArrowLeft, 
   ArrowRight, 
-  Wrench,
   BookOpen,
   CheckCircle2
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { useLanguage } from "@/lib/i18n";
 import { useLocalizedArticle, useLocalizedArticles } from "@/lib/use-localized-guides";
 import RedPanda from "@/components/RedPanda";
 import FaqSection from "@/components/FaqSection";
+import GuideQuickDropzone from "@/components/GuideQuickDropzone";
 
 interface GuideDetailClientViewProps {
   slug: string;
@@ -299,29 +299,12 @@ export default function GuideDetailClientView({ slug }: GuideDetailClientViewPro
         </div>
       </div>
 
-      {/* Direct Tool CTA Card */}
-      <div className="my-6 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-            <Wrench className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h3 className="font-extrabold text-sm sm:text-base">
-              {t("guides_apply_title")}
-            </h3>
-            <p className="text-xs text-white/80 mt-0.5">
-              {t("guides_apply_desc")}
-            </p>
-          </div>
-        </div>
-        <Link
-          href={article.relatedToolHref}
-          className="px-5 py-2.5 bg-white text-rose-600 hover:bg-slate-100 rounded-xl text-xs font-black transition-all shrink-0 shadow-md flex items-center gap-1.5"
-        >
-          <span>{article.relatedToolName}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      </div>
+      {/* Interactive Above-the-Fold Quick Dropzone (Reduces Bounce & Hands Off File Directly to Tool) */}
+      <GuideQuickDropzone
+        toolHref={article.relatedToolHref}
+        toolName={article.relatedToolName}
+        guideSlug={article.slug}
+      />
 
       {/* Main Article Body */}
       <article className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-sm mb-12">

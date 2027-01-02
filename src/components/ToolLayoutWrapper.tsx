@@ -1,5 +1,6 @@
 import { constructToolSchemas } from "@/lib/tools-seo";
 import RelatedToolsSection from "@/components/RelatedToolsSection";
+import MonetizationBanner from "@/components/MonetizationBanner";
 
 interface ToolLayoutWrapperProps {
   toolKey: string;
@@ -19,6 +20,7 @@ export default function ToolLayoutWrapper({ toolKey, children }: ToolLayoutWrapp
         />
       ))}
       {children}
+      <MonetizationBanner context={toolKey} />
       <RelatedToolsSection currentToolId={toolKey} />
     </>
   );

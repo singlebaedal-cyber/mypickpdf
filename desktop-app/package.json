@@ -1,0 +1,52 @@
+{
+  "name": "pdfpick-desktop",
+  "version": "1.0.0",
+  "description": "PDFPick Desktop - 100% 오프라인 사내 보안 PDF·HWP 편집/변환 솔루션 (Windows)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable",
+    "keygen:personal": "node generate-key.js --tier PRO1 --count 1",
+    "keygen:team": "node generate-key.js --tier TEAM --count 5"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "kr.pdfpick.desktop",
+    "productName": "PDFPick Desktop",
+    "copyright": "Copyright © 2027 pdfpick.kr",
+    "directories": {
+      "output": "dist-installers"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "license.js",
+      "license-gate.html",
+      "web-dist/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "PDFPick-Desktop-${version}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PDFPick Desktop"
+    }
+  }
+}

@@ -44,6 +44,7 @@ import { getGlobalFaqs, getFaqMeta, getMainPageExtraContent } from "@/lib/faqs-d
 import { HOWTO_SCHEMA } from "@/lib/seo-config";
 import RecentToolsBar from "@/components/RecentToolsBar";
 import UniversalDragDrop from "@/components/UniversalDragDrop";
+import MonetizationBanner from "@/components/MonetizationBanner";
 
 export default function HomePage() {
   const { t, lang } = useLanguage();
@@ -307,6 +308,9 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Windows Offline Desktop & B2B Banner */}
+      <MonetizationBanner context="home" />
 
       {/* Comparison Table */}
       <section className="my-16 bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/80 shadow-sm">

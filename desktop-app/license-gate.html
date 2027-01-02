@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDFPick Desktop 라이선스 정품 인증</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #4c0519 100%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #fff1f2;
+      color: #e11d48;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; font-weight: 900; }
+    p.desc { margin: 0 0 24px; font-size: 13px; color: #475569; line-height: 1.6; }
+    label { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: 14px;
+      font-family: Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    input:focus { border-color: #e11d48; }
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #e11d48, #f97316);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .msg {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .msg.err { display: block; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .msg.ok { display: block; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .foot {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">🔒 100% 오프라인 보안 실행 · 외부 네트워크 차단</span>
+    <h1>PDFPick Desktop 정품 인증</h1>
+    <p class="desc">
+      구매 시 이메일 또는 스마트스토어 메시지로 발급받으신 <strong>영구 라이선스 키</strong>를 입력해 주세요.
+      인터넷 연결 없이 즉시 오프라인 인증이 완료됩니다.
+    </p>
+
+    <label for="keyInput">라이선스 키</label>
+    <input id="keyInput" type="text" placeholder="PDFP-PRO1-XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
+
+    <button id="activateBtn" class="btn-primary">오프라인 정품 인증 및 시작</button>
+    <button id="trialBtn" class="btn-secondary">먼저 7일 무료 체험으로 시작하기</button>
+
+    <div id="statusMsg" class="msg"></div>
+
+    <div class="foot">
+      • 라이선스 구매 및 기업/팀 견적 문의: <strong>pdfpick.kr/desktop</strong> · <strong>fbihan@naver.com</strong><br />
+      • 이 프로그램은 실행 중 외부 서버로 어떠한 문서나 데이터도 전송하지 않습니다.
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById("keyInput");
+    const statusMsg = document.getElementById("statusMsg");
+
+    function showMsg(text, isErr) {
+      statusMsg.textContent = text;
+      statusMsg.className = "msg " + (isErr ? "err" : "ok");
+    }
+
+    document.getElementById("activateBtn").addEventListener("click", async () => {
+      const key = input.value.trim();
+      if (!key) {
+        showMsg("라이선스 키를 입력해 주세요.", true);
+        return;
+      }
+      const res = await window.pdfpickDesktop.activateLicense(key);
+      if (!res.valid) {
+        showMsg(res.error || "유효하지 않은 키입니다.", true);
+      } else {
+        showMsg(`정품 인증 완료 (${res.tierLabel})! 프로그램을 시작합니다...`, false);
+      }
+    });
+
+    document.getElementById("trialBtn").addEventListener("click", async () => {
+      const res = await window.pdfpickDesktop.startTrial();
+      if (!res.ok) {
+        showMsg(res.error || "무료 체험을 시작할 수 없습니다.", true);
+      } else {
+        showMsg("7일 무료 체험이 시작되었습니다! 잠시만 기다려 주세요...", false);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -475,6 +475,37 @@ export const TOOLS_SEO_MAP: Record<string, ToolSeoData> = {
     canonical: "https://pdfpick.kr/contact",
     keywords: ["pdfpick 고객지원", "문의하기"],
   },
+  "desktop": {
+    title: "PDFPick Desktop (Windows 오프라인 보안 영구판) - 어도비 아크로뱃 대체 ₩39,000",
+    description:
+      "인터넷 없이 망분리·보안 PC에서 100% 오프라인 작동하는 Windows PDF 합치기·압축·편집·투명 도장·HWP 변환 프로그램! 매달 구독료 없이 ₩39,000 1회 결제 평생 소장. 법인카드·전자세금계산서 발급.",
+    canonical: "https://pdfpick.kr/desktop",
+    keywords: [
+      "오프라인 PDF 편집기",
+      "인터넷 없이 PDF 합치기",
+      "어도비 아크로뱃 대체",
+      "알PDF 대체 프로그램",
+      "망분리 PDF 프로그램",
+      "사내 보안 PDF 편집기",
+      "PDF 영구 라이선스",
+      "Windows PDF 합치기 프로그램",
+    ],
+  },
+  "enterprise": {
+    title: "기업·공공기관 사내 구축형 PDF 포털 & HWP/HWPX 변환 API 도입 안내",
+    description:
+      "외부 인터넷 유출 0% Docker 사내 구축형 PDF·HWP 솔루션, 팀 오프라인 라이선스, 리눅스/AI RAG용 HWP·HWPX 변환 API 및 문서 자동화 구축. 공식 견적서 및 전자세금계산서 발급 지원.",
+    canonical: "https://pdfpick.kr/enterprise",
+    keywords: [
+      "사내 구축형 PDF",
+      "온프레미스 PDF 솔루션",
+      "HWP PDF 변환 API",
+      "HWPX 파싱 API",
+      "기업용 PDF 라이선스",
+      "망분리 PDF 솔루션",
+      "개인정보 마스킹 자동화",
+    ],
+  },
 };
 
 export function constructToolMetadata(toolKey: string): Metadata {

@@ -208,6 +208,16 @@ export default function Footer() {
                 </a>
               </li>
               <li>
+                <Link href="/desktop" className="hover:text-rose-400 transition-colors font-extrabold text-rose-400">
+                  Windows 오프라인 보안 영구판 (₩39,000)
+                </Link>
+              </li>
+              <li>
+                <Link href="/enterprise" className="hover:text-indigo-300 transition-colors font-bold text-indigo-300">
+                  기업 사내구축 · HWP API 견적 문의
+                </Link>
+              </li>
+              <li>
                 <Link href="/guides" className="hover:text-rose-400 transition-colors font-bold text-orange-400">
                   PDF 실무 가이드 & 꿀팁
                 </Link>
@@ -244,6 +254,15 @@ export default function Footer() {
             </span>
           </div>
           <div className="flex flex-wrap gap-2 text-[11px] text-slate-400">
+            <Link href="/guides/yearend-tax-pdf-unlock-merge-guide" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-amber-300">
+              2027 연말정산 PDF 비밀번호 해제·병합
+            </Link>
+            <Link href="/guides/startup-grant-hwp-pdf-compress-guide" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-sky-300">
+              정부지원사업 사업계획서 HWP→PDF·10MB 압축
+            </Link>
+            <Link href="/guides/offline-secure-pdf-editor-for-company-network" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-rose-300">
+              사내 망분리 오프라인 PDF 편집기(아크로뱃 대체)
+            </Link>
             <Link href="/guides/pdf-stamp-and-signature-free" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-rose-400">
               PDF 도장 찍기·전자서명 넣기
             </Link>
@@ -301,7 +320,7 @@ export default function Footer() {
         {/* Bottom Copyright */}
         <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <div className="flex items-center gap-3">
-            <p>© {new Date().getFullYear()} pdfpick. {t("footer_rights")}</p>
+            <p suppressHydrationWarning>© 2026–2027 pdfpick. {t("footer_rights")}</p>
             <button
               onClick={() => setIsSponsorOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-orange-500/20 to-rose-500/20 hover:from-orange-500/30 hover:to-rose-500/30 text-orange-300 hover:text-orange-200 border border-orange-500/40 rounded-full text-[11px] font-bold transition-all shadow-xs"

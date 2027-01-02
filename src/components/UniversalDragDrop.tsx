@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import RedPanda from "@/components/RedPanda";
 import { useLanguage } from "@/lib/i18n";
+import { setPendingFiles } from "@/lib/pending-files-store";
 
 export default function UniversalDragDrop() {
   const pathname = usePathname();
@@ -30,6 +31,7 @@ export default function UniversalDragDrop() {
   const { lang } = useLanguage();
   const [isDragging, setIsDragging] = useState(false);
   const [droppedFileName, setDroppedFileName] = useState<string | null>(null);
+  const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (pathname !== "/") return;
@@ -63,8 +65,9 @@ export default function UniversalDragDrop() {
       setIsDragging(false);
 
       if (e.dataTransfer && e.dataTransfer.files.length > 0) {
-        const file = e.dataTransfer.files[0];
-        setDroppedFileName(file.name);
+        const files = Array.from(e.dataTransfer.files);
+        setDroppedFiles(files);
+        setDroppedFileName(files[0].name);
       }
     };
 
@@ -165,7 +168,10 @@ export default function UniversalDragDrop() {
                 </span>
               </div>
               <button
-                onClick={() => setDroppedFileName(null)}
+                onClick={() => {
+                  setDroppedFileName(null);
+                  setDroppedFiles([]);
+                }}
                 className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -181,7 +187,11 @@ export default function UniversalDragDrop() {
                 <button
                   key={tool.href}
                   onClick={() => {
+                    if (droppedFiles.length > 0) {
+                      setPendingFiles(tool.href, droppedFiles);
+                    }
                     setDroppedFileName(null);
+                    setDroppedFiles([]);
                     router.push(tool.href);
                   }}
                   className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-rose-50 border border-slate-200/60 hover:border-rose-200 transition-all text-left group"

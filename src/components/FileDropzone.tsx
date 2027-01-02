@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { UploadCloud, FileUp, ArrowDownCircle } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import { consumePendingFiles } from "@/lib/pending-files-store";
 import RedPanda from "./RedPanda";
 
 interface FileDropzoneProps {
@@ -23,9 +25,21 @@ export default function FileDropzone({
   buttonText,
 }: FileDropzoneProps) {
   const { t } = useLanguage();
+  const pathname = usePathname();
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragCounter = useRef(0);
+  const onFilesSelectedRef = useRef(onFilesSelected);
+  onFilesSelectedRef.current = onFilesSelected;
+
+  // Auto-consume files handed off from a guide page or UniversalDragDrop
+  useEffect(() => {
+    if (!pathname) return;
+    const pending = consumePendingFiles(pathname);
+    if (pending && pending.length > 0) {
+      onFilesSelectedRef.current(pending);
+    }
+  }, [pathname]);
 
   const displayTitle = title || t("drop_title_default");
   const displaySubtitle = subtitle || t("drop_subtitle_default");

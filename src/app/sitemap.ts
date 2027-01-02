@@ -47,6 +47,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/pdf-to-excel", priority: 0.9, changeFrequency: "weekly" as const },
     { url: "/pdf-to-pdfa", priority: 0.85, changeFrequency: "weekly" as const },
 
+    // Commercial & B2B Products
+    { url: "/desktop", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/enterprise", priority: 0.9, changeFrequency: "weekly" as const },
+
     // Guides & Knowledge Hub
     { url: "/guides", priority: 0.95, changeFrequency: "daily" as const },
 
@@ -56,7 +60,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/contact", priority: 0.5, changeFrequency: "monthly" as const },
   ];
 
-  const CORE_LAST_MODIFIED = new Date("2026-12-29");
+  const CORE_LAST_MODIFIED = new Date("2027-01-02");
 
   const coreEntries: MetadataRoute.Sitemap = coreRoutes.map((route) => ({
     url: `${baseUrl}${route.url}`,
