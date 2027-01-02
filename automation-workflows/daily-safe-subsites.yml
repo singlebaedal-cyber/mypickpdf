@@ -1,6 +1,3 @@
-# GitHub 저장소의 .github/workflows/daily-safe-subsites.yml 로 복사하면
-# 매일 오전 07:30(KST)에 애드센스 안전 속도(일 4편, 각 서브도메인 분산)로
-# 실시간 한국 검색어 기반 고품질 기사를 자동 발행하고 네이버/빙 색인까지 전송합니다.
 name: Daily Safe-Rate Subdomain Magazine Auto-Publisher
 
 on:
@@ -24,12 +21,15 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Generate 4 high-quality Korean trend articles across subdomains
+      - name: Generate 3 high-quality Korean trend articles across subdomains
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: node scripts/auto-publish-subsites.mjs --count 4
+        run: node scripts/auto-publish-subsites.mjs --count 3
 
-      - name: Commit, push, and trigger IndexNow
+      - name: Run Anti-Spam & E-E-A-T Quality Audit Gate
+        run: node scripts/quality-audit-subsites.mjs
+
+      - name: Commit, push, and trigger Naver/Bing IndexNow
         run: |
           if [ -n "$(git status --porcelain content/subsites)" ]; then
             git config user.name "pdfpick-editor-bot"

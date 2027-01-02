@@ -114,6 +114,42 @@ function loadExistingSlugsAndTitles() {
   return { slugs, titles };
 }
 
+async function resolveAvailableGeminiModel(apiKey, preferred) {
+  if (preferred) return preferred;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const models = (data.models || [])
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+        .map((m) => String(m.name || "").replace(/^models\//, ""));
+
+      const priority = [
+        "gemini-2.5-flash",
+        "gemini-3-flash",
+        "gemini-3.0-flash",
+        "gemini-flash-latest",
+        "gemini-2.0-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash-lite",
+      ];
+      for (const p of priority) {
+        const exact = models.find((m) => m === p || m.startsWith(`${p}-`));
+        if (exact) return exact;
+      }
+      const anyFlash = models.find((m) => /gemini.*flash/i.test(m) && !/image|audio|tts|live|exp/i.test(m));
+      if (anyFlash) return anyFlash;
+      const anyGemini = models.find((m) => /^gemini-/i.test(m) && !/embedding|imagen|veo/i.test(m));
+      if (anyGemini) return anyGemini;
+    }
+  } catch (err) {
+    console.warn("[auto-publish-subsites] Model discovery fallback:", err.message || err);
+  }
+  return "gemini-2.0-flash";
+}
+
 async function generateGeoArticle({ apiKey, model, siteId, topic }) {
   const today = new Date().toISOString().slice(0, 10);
   const prompt = `당신은 대한민국 구글·네이버·AI 검색(ChatGPT/Perplexity/Google AI Overview)에 최적화된 실용 정보 전문 에디터입니다.
@@ -156,7 +192,10 @@ async function generateGeoArticle({ apiKey, model, siteId, topic }) {
       generationConfig: { temperature: 0.35, responseMimeType: "application/json" },
     }),
   });
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => "");
+    throw new Error(`Gemini HTTP ${res.status} (${model}): ${errBody.slice(0, 220)}`);
+  }
   const data = await res.json();
   const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
 
@@ -201,7 +240,9 @@ async function main() {
   const dryRun = args.includes("--dry-run");
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+  const preferredModel = (process.env.GEMINI_MODEL || "").trim();
+  const model = apiKey ? await resolveAvailableGeminiModel(apiKey, preferredModel) : "gemini-2.5-flash";
+  console.log(`[auto-publish-subsites] Using Gemini model: ${model}`);
 
   const topics = await fetchLiveKoreanTopics();
   const matched = [];
