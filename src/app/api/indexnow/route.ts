@@ -4,7 +4,6 @@ import { GUIDE_ARTICLES } from "@/lib/guides-data";
 import { TOOLS_REGISTRY } from "@/lib/tools-registry";
 import { DOCUMENT_TEMPLATES } from "@/lib/templates-data";
 import { CALCULATORS } from "@/lib/calculators-data";
-import { getAllNewsArticles } from "@/lib/news-articles";
 
 const INDEXNOW_KEY = "pdfpick8f9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c";
 
@@ -22,7 +21,6 @@ async function submitIndexNow() {
 
   const staticPaths = [
     "",
-    "/news",
     "/desktop",
     "/enterprise",
     "/templates",
@@ -34,14 +32,13 @@ async function submitIndexNow() {
   ];
 
   const toolPaths = TOOLS_REGISTRY.map((t) => t.href);
-  const newsPaths = getAllNewsArticles().map((n) => `/news/${n.slug}`);
   const templatePaths = DOCUMENT_TEMPLATES.map((t) => `/templates/${t.slug}`);
   const calculatorPaths = CALCULATORS.map((c) => `/calculators/${c.slug}`);
   const guidePaths = GUIDE_ARTICLES.map((a) => `/guides/${a.slug}`);
 
   const urlList = Array.from(
     new Set(
-      [...staticPaths, ...newsPaths, ...toolPaths, ...templatePaths, ...calculatorPaths, ...guidePaths].map(
+      [...staticPaths, ...toolPaths, ...templatePaths, ...calculatorPaths, ...guidePaths].map(
         (p) => `${baseUrl}${p}`
       )
     )
