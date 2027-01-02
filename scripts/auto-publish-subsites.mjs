@@ -16,7 +16,7 @@
 import fs from "fs";
 import path from "path";
 
-const MAX_SAFE_PER_RUN = 6;
+const MAX_SAFE_PER_RUN = 5;
 const CONTENT_ROOT = path.join(process.cwd(), "content", "subsites");
 
 const SITE_KEYWORDS = {
@@ -194,7 +194,7 @@ async function main() {
     return idx !== -1 && args[idx + 1] ? args[idx + 1] : fallback;
   };
 
-  const requestedCount = parseInt(getArg("--count", "4"), 10) || 4;
+  const requestedCount = parseInt(getArg("--count", "3"), 10) || 3;
   const safeCount = Math.max(1, Math.min(MAX_SAFE_PER_RUN, requestedCount));
   const sitesArg = getArg("--sites", Object.keys(SITE_KEYWORDS).join(","));
   const allowedSites = sitesArg.split(",").map((s) => s.trim()).filter(Boolean);

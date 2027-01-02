@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
+  MIN_ARTICLES_FOR_INDEX,
   getActiveSubsites,
   getSubsiteConfig,
   getSubsiteArticles,
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!site) return {};
 
   const articles = getSubsiteArticles(site.id);
-  const isPopulated = articles.length > 0;
+  const isPopulated = articles.length >= MIN_ARTICLES_FOR_INDEX;
   const url = `https://${site.subdomain}`;
 
   return {

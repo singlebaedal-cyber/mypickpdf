@@ -227,8 +227,10 @@ export function getSubsiteArticles(siteId: string): SubsiteArticle[] {
   );
 }
 
+export const MIN_ARTICLES_FOR_INDEX = 3;
+
 export function getActiveSubsites(): SubsiteConfig[] {
-  return SUBSITES.filter((s) => s.active || getSubsiteArticles(s.id).length > 0);
+  return SUBSITES.filter((s) => getSubsiteArticles(s.id).length >= MIN_ARTICLES_FOR_INDEX);
 }
 
 export function getSubsiteArticleBySlug(siteId: string, slug: string): SubsiteArticle | undefined {
