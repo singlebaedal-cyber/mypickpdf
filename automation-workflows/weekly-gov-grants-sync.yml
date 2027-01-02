@@ -1,0 +1,39 @@
+name: Weekly Korean Gov Grants Sync (Bizinfo API)
+
+on:
+  schedule:
+    # Every Monday 08:30 KST (Sunday 23:30 UTC)
+    - cron: "30 23 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-grants:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync latest Korean government grants
+        env:
+          BIZINFO_API_KEY: ${{ secrets.BIZINFO_API_KEY }}
+        run: node scripts/sync-gov-grants.mjs
+
+      - name: Commit and push if updated
+        run: |
+          if [ -n "$(git status --porcelain src/data/gov-grants-latest.json)" ]; then
+            git config user.name "pdfpick-automation[bot]"
+            git config user.email "bot@pdfpick.kr"
+            git add src/data/gov-grants-latest.json
+            git commit -m "chore(data): auto-sync latest Korean government grant notices"
+            git push
+          else
+            echo "No changes to gov-grants-latest.json"
+          fi

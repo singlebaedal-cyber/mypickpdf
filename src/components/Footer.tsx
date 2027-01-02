@@ -218,6 +218,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/templates" className="hover:text-rose-400 transition-colors font-bold text-rose-300">
+                  무료 한국 서식 작성기 20종 (PDF 저장)
+                </Link>
+              </li>
+              <li>
+                <Link href="/calculators" className="hover:text-indigo-300 transition-colors font-bold text-sky-300">
+                  2027 금융·세무·부동산 계산기 8종
+                </Link>
+              </li>
+              <li>
                 <Link href="/guides" className="hover:text-rose-400 transition-colors font-bold text-orange-400">
                   PDF 실무 가이드 & 꿀팁
                 </Link>
@@ -254,6 +264,30 @@ export default function Footer() {
             </span>
           </div>
           <div className="flex flex-wrap gap-2 text-[11px] text-slate-400">
+            <Link href="/templates/standard-employment-contract" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-rose-300">
+              표준근로계약서 무료 작성
+            </Link>
+            <Link href="/templates/iou-loan-agreement" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-rose-200">
+              차용증 양식 PDF
+            </Link>
+            <Link href="/templates/power-of-attorney" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-rose-200">
+              위임장 양식 PDF
+            </Link>
+            <Link href="/templates/certificate-of-employment" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-rose-200">
+              재직증명서 무료 작성
+            </Link>
+            <Link href="/calculators/salary-net-pay" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-indigo-300">
+              2027 연봉 실수령액 계산기
+            </Link>
+            <Link href="/calculators/severance-pay" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-indigo-200">
+              퇴직금 계산기
+            </Link>
+            <Link href="/calculators/real-estate-brokerage-fee" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors text-indigo-200">
+              부동산 복비 계산기
+            </Link>
+            <Link href="/calculators/startup-grant-eligibility" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-emerald-300">
+              2027 정부지원사업 자가진단
+            </Link>
             <Link href="/guides/yearend-tax-pdf-unlock-merge-guide" className="hover:text-white hover:bg-slate-800 px-2.5 py-1 rounded-lg bg-slate-800/50 border border-slate-700/50 transition-colors font-bold text-amber-300">
               2027 연말정산 PDF 비밀번호 해제·병합
             </Link>

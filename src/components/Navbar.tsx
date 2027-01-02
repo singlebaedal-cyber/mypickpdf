@@ -42,7 +42,8 @@ import {
   Search,
   Command,
   Monitor,
-  Building2
+  Building2,
+  Calculator
 } from "lucide-react";
 import { useLanguage, LANGUAGES } from "@/lib/i18n";
 import { SITE_CONFIG } from "@/lib/seo-config";
@@ -207,16 +208,23 @@ export default function Navbar() {
             {/* Direct core tools */}
             <Link
               href="/compress-pdf"
-              className="px-3 py-2 text-sm font-bold text-slate-700 hover:text-rose-600 rounded-xl hover:bg-slate-50 transition-colors"
+              className="px-2.5 py-2 text-sm font-bold text-slate-700 hover:text-rose-600 rounded-xl hover:bg-slate-50 transition-colors whitespace-nowrap"
             >
               {t("tool_compress")}
             </Link>
             <Link
-              href="/compress-video"
-              className="px-3 py-2 text-sm font-bold text-slate-700 hover:text-purple-600 rounded-xl hover:bg-purple-50 transition-colors flex items-center gap-1.5"
+              href="/templates"
+              className="px-2.5 py-2 text-sm font-bold text-slate-700 hover:text-rose-600 rounded-xl hover:bg-rose-50/60 transition-colors flex items-center gap-1 whitespace-nowrap"
             >
-              <Video className="w-4 h-4 text-purple-600" />
-              <span>{t("tool_compress_video")}</span>
+              <FileText className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>{lang === "ko" ? "무료 서식" : "Templates"}</span>
+            </Link>
+            <Link
+              href="/calculators"
+              className="px-2.5 py-2 text-sm font-bold text-slate-700 hover:text-indigo-600 rounded-xl hover:bg-indigo-50/60 transition-colors flex items-center gap-1 whitespace-nowrap"
+            >
+              <Calculator className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span>{lang === "ko" ? "계산기" : "Calc"}</span>
             </Link>
 
             {/* PDF 변환 Mega Dropdown (2-Column) - Hover & Click Supported */}
@@ -593,6 +601,25 @@ export default function Navbar() {
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
             </Link>
+
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Link
+                href="/templates"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-rose-50/80 border border-rose-200 text-rose-800 text-xs font-black"
+              >
+                <FileText className="w-4 h-4 text-rose-600" />
+                <span>무료 서식 20종</span>
+              </Link>
+              <Link
+                href="/calculators"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-indigo-50/80 border border-indigo-200 text-indigo-800 text-xs font-black"
+              >
+                <Calculator className="w-4 h-4 text-indigo-600" />
+                <span>금융·세무 계산기</span>
+              </Link>
+            </div>
 
             <Link
               href="/desktop"

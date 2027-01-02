@@ -1,0 +1,27 @@
+name: Auto SEO IndexNow Ping (Naver & Bing)
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    # Every Monday at 09:00 KST (00:00 UTC)
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+jobs:
+  ping-indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Vercel deployment on push
+        if: github.event_name == 'push'
+        run: sleep 120
+
+      - name: Trigger pdfpick.kr IndexNow API (Naver, Bing, IndexNow)
+        run: |
+          echo "Calling https://pdfpick.kr/api/indexnow ..."
+          curl -fsSL -X POST "https://pdfpick.kr/api/indexnow" \
+            -H "Accept: application/json" | head -c 1500
+          echo ""
+          echo "Verifying sitemap.xml & rss.xml HTTP 200..."
+          curl -fsSI "https://pdfpick.kr/sitemap.xml" | head -n 5
+          curl -fsSI "https://pdfpick.kr/rss.xml" | head -n 5

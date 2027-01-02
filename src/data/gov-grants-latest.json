@@ -1,0 +1,51 @@
+{
+  "updatedAt": "2027-01-02",
+  "source": "K-Startup / 기업마당(Bizinfo) 기준 주요 공고 요약",
+  "grants": [
+    {
+      "id": "pre-startup-2027",
+      "title": "예비창업패키지 (사업화 자금 최대 1억 원)",
+      "agency": "중소벤처기업부 · 창업진흥원",
+      "stage": "예비창업자 (사업자 미보유)",
+      "window": "매년 1~2월 공고 (K-Startup)",
+      "maxAmount": "평균 5,000만 ~ 최대 1억 원",
+      "requiredDocs": "사업계획서(HWP→PDF), 대표자 이력, 가점 증빙(특허/MOU)"
+    },
+    {
+      "id": "early-startup-2027",
+      "title": "초기창업패키지 (창업 3년 이내 기업)",
+      "agency": "중소벤처기업부 · 창업진흥원",
+      "stage": "창업 3년 이내",
+      "window": "매년 1~2월 공고 (K-Startup)",
+      "maxAmount": "평균 7,000만 ~ 최대 1억 원",
+      "requiredDocs": "사업계획서(10MB 이하 PDF), 사업자등록증, 재무제표, 법인등기부등본"
+    },
+    {
+      "id": "youth-academy-2027",
+      "title": "청년창업사관학교 (만 39세 이하)",
+      "agency": "중소벤처기업진흥공단",
+      "stage": "창업 3년 이내 · 만 39세 이하",
+      "window": "매년 1~2월 모집",
+      "maxAmount": "최대 1억 원 (총 사업비 70% 이내)",
+      "requiredDocs": "입교 신청서, 사업계획서 PDF, 대표자 신분·연령 확인 서류"
+    },
+    {
+      "id": "leap-package-2027",
+      "title": "창업도약패키지 (창업 3년 초과 ~ 7년 이내)",
+      "agency": "중소벤처기업부 · 창업진흥원",
+      "stage": "창업 3~7년 도약기 기업",
+      "window": "매년 2~3월 공고",
+      "maxAmount": "최대 3억 원",
+      "requiredDocs": "도약 사업계획서 PDF, 최근 3년 매출/고용 증빙, 대기업 협업 제안서"
+    },
+    {
+      "id": "small-biz-voucher-2027",
+      "title": "소상공인 스마트상점 · 혁신바우처 · 수출바우처",
+      "agency": "소상공인시장진흥공단 · KOTRA",
+      "stage": "소상공인 및 중소기업",
+      "window": "연중 수시 / 1분기 집중 모집",
+      "maxAmount": "최대 500만 ~ 5,000만 원",
+      "requiredDocs": "소상공인확인서, 국세·지방세 완납증명서 PDF 병합본, 견적서"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import { MetadataRoute } from "next";
 import { SITE_CONFIG } from "@/lib/seo-config";
 import { GUIDE_ARTICLES } from "@/lib/guides-data";
+import { DOCUMENT_TEMPLATES } from "@/lib/templates-data";
+import { CALCULATORS } from "@/lib/calculators-data";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_CONFIG.domain;
@@ -51,6 +53,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "/desktop", priority: 0.95, changeFrequency: "weekly" as const },
     { url: "/enterprise", priority: 0.9, changeFrequency: "weekly" as const },
 
+    // High-CPC Interactive Hubs (Templates & Calculators)
+    { url: "/templates", priority: 0.95, changeFrequency: "weekly" as const },
+    { url: "/calculators", priority: 0.95, changeFrequency: "weekly" as const },
+
     // Guides & Knowledge Hub
     { url: "/guides", priority: 0.95, changeFrequency: "daily" as const },
 
@@ -76,5 +82,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  return [...coreEntries, ...guideEntries];
+  const templateEntries: MetadataRoute.Sitemap = DOCUMENT_TEMPLATES.map((tpl) => ({
+    url: `${baseUrl}/templates/${tpl.slug}`,
+    lastModified: CORE_LAST_MODIFIED,
+    changeFrequency: "weekly" as const,
+    priority: 0.9,
+  }));
+
+  const calculatorEntries: MetadataRoute.Sitemap = CALCULATORS.map((calc) => ({
+    url: `${baseUrl}/calculators/${calc.slug}`,
+    lastModified: CORE_LAST_MODIFIED,
+    changeFrequency: "weekly" as const,
+    priority: 0.9,
+  }));
+
+  return [...coreEntries, ...templateEntries, ...calculatorEntries, ...guideEntries];
 }

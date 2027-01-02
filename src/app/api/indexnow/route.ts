@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { SITE_CONFIG } from "@/lib/seo-config";
 import { GUIDE_ARTICLES } from "@/lib/guides-data";
 import { TOOLS_REGISTRY } from "@/lib/tools-registry";
+import { DOCUMENT_TEMPLATES } from "@/lib/templates-data";
+import { CALCULATORS } from "@/lib/calculators-data";
 
 const INDEXNOW_KEY = "pdfpick8f9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c";
 
@@ -19,6 +21,10 @@ async function submitIndexNow() {
 
   const staticPaths = [
     "",
+    "/desktop",
+    "/enterprise",
+    "/templates",
+    "/calculators",
     "/guides",
     "/privacy-policy",
     "/terms",
@@ -26,10 +32,16 @@ async function submitIndexNow() {
   ];
 
   const toolPaths = TOOLS_REGISTRY.map((t) => t.href);
+  const templatePaths = DOCUMENT_TEMPLATES.map((t) => `/templates/${t.slug}`);
+  const calculatorPaths = CALCULATORS.map((c) => `/calculators/${c.slug}`);
   const guidePaths = GUIDE_ARTICLES.map((a) => `/guides/${a.slug}`);
 
   const urlList = Array.from(
-    new Set([...staticPaths, ...toolPaths, ...guidePaths].map((p) => `${baseUrl}${p}`))
+    new Set(
+      [...staticPaths, ...toolPaths, ...templatePaths, ...calculatorPaths, ...guidePaths].map(
+        (p) => `${baseUrl}${p}`
+      )
+    )
   );
 
   const payload = {

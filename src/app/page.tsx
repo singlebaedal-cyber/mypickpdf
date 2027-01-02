@@ -33,7 +33,8 @@ import {
   FileVideo,
   BookOpen,
   PenTool,
-  Languages
+  Languages,
+  Calculator
 } from "lucide-react";
 import AdBanner from "@/components/AdBanner";
 import FaqSection from "@/components/FaqSection";
@@ -307,6 +308,53 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
+      </section>
+
+      {/* High-CPC Interactive Hubs: Korean Templates & Financial Calculators */}
+      <section className="my-12 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Link
+          href="/templates"
+          className="group p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-rose-50 via-white to-orange-50 border-2 border-rose-200/80 hover:border-rose-400 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between"
+        >
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black mb-3">
+              <FileText className="w-3.5 h-3.5" />
+              <span>NEW · 무료 서식 20종</span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 group-hover:text-rose-600 transition-colors mb-2">
+              표준근로계약서·차용증·위임장·견적서 즉시 작성
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              한글·워드 없이 브라우저에서 항목만 채우고 투명 도장을 찍어 깔끔한 A4 PDF로 즉시 저장하세요. (재직증명서·내용증명·월세 영수증·NDA 등 20종)
+            </p>
+          </div>
+          <div className="mt-5 pt-4 border-t border-rose-100 flex items-center justify-between text-xs font-black text-rose-600">
+            <span>20종 서식 무료 작성하러 가기</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </Link>
+
+        <Link
+          href="/calculators"
+          className="group p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-indigo-50 via-white to-sky-50 border-2 border-indigo-200/80 hover:border-indigo-400 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between"
+        >
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-black mb-3">
+              <Calculator className="w-3.5 h-3.5" />
+              <span>NEW · 2027 실무 계산기 8종</span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 group-hover:text-indigo-600 transition-colors mb-2">
+              2027 연봉 실수령액·퇴직금·복비·취득세·정부지원금 진단
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              4대보험 실수령액, 실업급여, 대출 이자, 증여세, 예창패·초창패 자격 자가진단까지 즉시 계산하고 A4 PDF 결과표로 무료 저장하세요.
+            </p>
+          </div>
+          <div className="mt-5 pt-4 border-t border-indigo-100 flex items-center justify-between text-xs font-black text-indigo-600">
+            <span>8종 금융·세무 계산기 바로가기</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </Link>
       </section>
 
       {/* Windows Offline Desktop & B2B Banner */}
