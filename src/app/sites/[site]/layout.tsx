@@ -15,7 +15,11 @@ export default function SubsiteLayout({ params, children }: SubsiteLayoutProps) 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Hide root pdfpick navbar/footer cleanly on SSR so each subdomain has 100% independent branding */}
-      <style>{`[data-main-chrome="true"] { display: none !important; } main { padding-bottom: 0 !important; }`}</style>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `[data-main-chrome="true"] { display: none !important; } main { padding-bottom: 0 !important; }`,
+        }}
+      />
 
       {/* Independent Brand Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
